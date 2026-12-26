@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>For the husband</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,400..900&family=Martian+Mono:wght@400..700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="husband.js"></script>
+</head>
+<body class="his">
+<main>
+  <h1>Hello, husband.</h1>
+  <p>Fill this in and you get a private link for her. Nothing here is uploaded. It all goes inside the link itself, so anyone who has the link can read it.</p>
+  <form id="f" autocomplete="off">
+    <label>Her name<span>The way you say it. Up to 40 letters.</span><input id="n" maxlength="40"></label><p class="err" id="ne"></p>
+    <label>The Claude guest pass link<span>In Claude Code, type /passes and copy the link. It starts with https://claude.ai</span><input id="p" inputmode="url" spellcheck="false"></label><p class="err" id="pe"></p>
+    <label>Your WhatsApp number<span>With the country code. Optional, for her “ask him” button.</span><input id="w" inputmode="tel"></label><p class="err" id="we"></p>
+    <div class="row"><button type="submit">Make her link</button></div>
+  </form>
+  <div id="out" hidden>
+    <div class="line"><code id="link"></code><button type="button" id="cp">Copy</button></div>
+    <div class="row"><a class="btn ghost" id="try" target="_blank" rel="noopener noreferrer">Try it yourself first</a></div>
+  </div>
+  <p class="legal">There is no box for the card number, on purpose. Send that to her yourself, in a private chat.</p>
+</main>
+</body>
+</html>
