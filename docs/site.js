@@ -53,7 +53,7 @@ async function show(name, node) { const id = ++seq; hurry = false; at = name; re
 const focusOn = n => n?.focus({ preventScroll: true });
 const button = (label, onclick, cls = '') => el('button', { type: 'button', className: cls, onclick }, label);
 const clear = () => { if (!G) return; for (const b of [...G.beds]) G.remove(b); G.dropPixels(); if (G.fly) G.fly.t = 1; G.ink = 0; G.box = null; orbit = 0; };
-function studio() { clear(); if (!G) return; Object.assign(G, { day: 0, look: DARK, eye: [0, 0, 5.2], aim: [0, 0, 0], fov: 2 * Math.atan(1 / 5.2), lightBox: 1.7, lightAim: [0, 0, 0], shift: [0, 0], shadowEvery: 1, pix: 0, paint: 0 }); moved = true; }
+function studio() { clear(); if (!G) return; Object.assign(G, { day: 0, look: DARK, eye: [0, 0, 5.2], aim: [0, 0, 0], fov: 2 * Math.atan(1 / 5.2), lightBox: 1.7, lightAim: [0, 0, 0], shift: [0, 0], shadowEvery: 1, pix: 0, paint: 1 }); moved = true; }
 
 // coloured code. [text, class] pairs, one array per line
 const K = 'k', S = 's', C = 'c', N = 'n';
@@ -123,7 +123,7 @@ async function land() {
   if (!G) { document.body.style.background = '#0a1a3c'; return say(); }
   if (!G.brush) { G.horizon = .5; G.setSky(SKY); } const cast = thrown && bunchBed ? G.scatter(bunchBed, 9000) : null, eye0 = [...G.eye], shift0 = [...G.shift], fov0 = G.fov, look0 = G.look; if (!thrown) clear(); orbit = 0;
   const L = {}, sow = () => { const g = getField(); for (const k of BEDS) { if (L[k]) G.remove(L[k]); const B = L[k] = G.plantBed(g[k], k === 'near' ? { mesh: { fine: G.mesh(13, 10) } } : {}); B.flat = g[k].flat; B.shadow = !['grass', 'far', 'wild'].includes(k); } moved = true; }; sow(); relayout = () => { field = null; sow(); };
-  G.shadowEvery = calm ? 1 : 3; const cam = t => { G.day = G.paint = t; G.look = mixLook(look0, NIGHT, t); G.eye = eye0.map((x, i) => lerp(x, [0, -.16, 5.2][i], t)); G.aim = [0, .1 * t, 0]; G.fov = lerp(fov0, .4, t); G.shift = shift0.map(x => x * (1 - t)); G.lightBox = lerp(1.7, 2.6, t); };
+  G.shadowEvery = calm ? 1 : 3; const cam = t => { G.day = t; G.look = mixLook(look0, NIGHT, t); G.eye = eye0.map((x, i) => lerp(x, [0, -.16, 5.2][i], t)); G.aim = [0, .1 * t, 0]; G.fov = lerp(fov0, .4, t); G.shift = shift0.map(x => x * (1 - t)); G.lightBox = lerp(1.7, 2.6, t); };
   if (calm) { cam(1); G.pix = 0; canTouch = true; return say(); }
   BEDS.forEach(k => { L[k].reveal = 0; L[k].bloom = .05; }); G.pix = 1;
   let P = null; if (cast) { const to = []; for (const [k, n] of [['near', 3400], ['crowd', 1800], ['wild', 1500], ['blossom', 900], ['grass', 1400]]) to.push(...G.scatter(L[k], n)); P = G.pixels(cast, new Float32Array(to), { hub: [0, .1, 0] }); for (let i = 1; i < 12; i++) pluck(12 - i, .05, i * .09); }
