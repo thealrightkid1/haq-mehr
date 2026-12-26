@@ -15,7 +15,7 @@ const LEGAL = [
   'This memory is given as haq mehr by your husband (online). It has no resale value and neither does he.',
   'Any likeness to your actual thoughts is the whole point. Complaints go to the husband, who will agree with you.',
   'Printed on a screen in an edition of one. Do not fold, unless it is a widget, in which case go ahead.',
-  'The husband accepts no liability for opinions about fonts stored in this device. He has several of his own.',
+  'The husband accepts no liability for poems stored in this device. He wrote several of them himself.',
   'Marriage not verified. Memory verified. Please keep both away from clients who say make it pop.',
   'Terms and conditions were discussed for two years and then skipped at 3am.',
 ];

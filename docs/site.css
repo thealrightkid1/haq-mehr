@@ -22,7 +22,7 @@ pre .c{color:#8b877d}pre .k{color:var(--acid)}pre .s{color:#aab4e0}pre .n{color:
 .vow{display:flex;flex-direction:column;justify-content:space-between;gap:20px}
 .rows{font-weight:900;font-size:min(14.6vw,21vh);line-height:.84;letter-spacing:-.05em;margin:0 0 0 -.06em;white-space:nowrap}
 .rows span{display:block;color:transparent;-webkit-text-stroke:clamp(1px,.16vw,2.5px) var(--bone);transition:color .5s,-webkit-text-stroke-color .5s;padding-bottom:.06em}.rows .yes{color:var(--acid);-webkit-text-stroke-color:var(--acid)}
-.vow .ask p{font-size:clamp(20px,2.1vw,32px);line-height:1.24;font-weight:700;letter-spacing:-.02em;max-width:30em}.vow .row{margin-top:22px;min-height:52px}
+.vow .ask p{font-size:clamp(20px,2.1vw,32px);line-height:1.24;font-weight:700;letter-spacing:-.02em;max-width:30em;text-wrap:balance}.vow .row{margin-top:22px;min-height:52px}
 /* flowers */
 .words{position:absolute;left:var(--pad);bottom:max(var(--pad),env(safe-area-inset-bottom));width:min(41vw,640px)}
 .words h2{font-size:clamp(48px,7.4vw,124px);margin:0 0 .22em -.04em}.words h2.long{font-size:clamp(38px,5vw,86px)}
