@@ -6,7 +6,7 @@ import { print, card } from './posters.js';
 import { readLink } from './link.js';
 
 const REPO = 'https://github.com/thealrightkid1/haq-mehr', LATEST = REPO + '/releases/latest/download/', ASK = 'Set this up for me please: ' + REPO;
-const you = readLink(location.hash), NAME = you.name || 'Begum';
+const you = readLink(location.hash), NAME = you.name || 'Begum', HIM = you.him;
 const $ = s => document.querySelector(s), stage = $('#stage'), cv = $('#c'), flies = $('#flies');
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (v !== undefined) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return n; };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), phone = () => innerWidth <= 820 || innerWidth <= innerHeight, ease = t => t * t * (3 - 2 * t);
@@ -62,13 +62,13 @@ async function type(pre, id, speed = 17) { if (calm) return true; const text = [
   let t0 = performance.now(), i = 0; hurry = false; const skip = () => hurry = true; addEventListener('pointerdown', skip, { once: true }); while (i < text.length) { await new Promise(r => setTimeout(r, 16)); if (id !== seq) return false; const n = hurry ? text.length : Math.floor((performance.now() - t0) / speed); for (; i < Math.min(n, text.length); i++) { text[i].className = ''; if (i % 9 === 0) pluck(5 + i % 5, .012); } } removeEventListener('pointerdown', skip); hurry = false; return true; }
 
 async function boot() {
-  studio(); const pre = codeBlock([[['// nikkah.js', C]], [[`// for ${NAME}. written by her husband at 3am`, C]], [['']], [['const ', K], ['us = '], ['situationship', S], ['({ years: '], ['2', N], [' })']], [['us.status    '], [`// "it's complicated"`, C]], [['us.label     '], ['// undefined', C]], [['us.haqMehr   '], ['// null. she has noticed', C]], [['while ', K], ['(!us.married) '], ['ask', S], [`({ ${NAME} })`]], [['']], [['// nothing here is legally binding', C]]]);
+  studio(); const pre = codeBlock([[['// nikkah.js', C]], [[`// for ${NAME}. written by ${HIM || 'her husband'} at 3am`, C]], [['']], [['const ', K], ['us = '], ['situationship', S], ['({ years: '], ['2', N], [' })']], [['us.status    '], [`// "it's complicated"`, C]], [['us.label     '], ['// undefined', C]], [['us.haqMehr   '], ['// null. she has noticed', C]], [['while ', K], ['(!us.married) '], ['ask', S], [`({ ${NAME} })`]], [['']], [['// nothing here is legally binding', C]]]);
   const row = el('div', { className: 'row' }), box = el('section', { className: 'boot' }, pre, row); const id = await show('boot', box); if (!id) return;
   const go = () => { startSound(); run([0, 3, 5]); vow(0); };
   if (!await type(pre, id, 21)) return;
   if (wantsCalm) { row.before(el('p', {}, 'Your device asks for less animation. This is mostly animation.')); row.append(button('Play it anyway', () => { setCalm(false); go(); }), button('Keep it calm', () => { setCalm(true); go(); }, 'ghost')); } else row.append(button('Run it', go)); focusOn(row.firstChild); prepare();
 }
-const ASKS = ["Do you accept this man, who spent two years calling it “seeing where things go”?", 'Do you accept him with his 47 open tabs, his camera roll and his opinions about fonts?', "Last one. After this it's in version control and nobody in this family knows how to revert."];
+const ASKS = [`Do you accept ${HIM || 'this man'}, who spent two years calling it “seeing where things go”?`, 'Do you accept him with his 47 open tabs, his camera roll and his opinions about fonts?', "Last one. After this it's in version control and nobody in this family knows how to revert."];
 async function vow(i) {
   studio(); const rows = el('h1', { className: 'rows' }); rows.setAttribute('aria-label', `Qabool hai, ${i} of 3 said`); for (let k = 0; k < 3; k++) rows.append(el('span', { className: k < i ? 'yes' : '', ariaHidden: 'true' }, 'Qabool hai'));
   const say = async () => { yes.disabled = no.disabled = true; rows.children[i].className = 'yes'; run([i * 2, i * 2 + 2, i * 2 + 4, i * 2 + 5], .09, .09); const id = seq; await sleep(calm ? 500 : 1000); if (id === seq) flower([['gulab', 'genda'], ['motia', 'nargis'], ['surajmukhi']][i], 0, i); };
@@ -119,7 +119,7 @@ async function handOver() {
 const BEDS = ['grass', 'wild', 'far', 'crowd', 'edge', 'near', 'tree', 'twigs', 'blossom']; let field = null, fieldKind = ''; const getField = () => { const kind = phone() ? 'tall' : 'wide'; if (!field || fieldKind !== kind) { field = garden(innerWidth / innerHeight, { full: kind === 'tall' ? .85 : 1 }); fieldKind = kind; } return field; };
 async function land() {
   const thrown = G && at === 'bouquet' && !calm; const box = el('section', { className: 'garden' }), me = await show('garden', box); if (!me) return;
-  const say = () => { const go = button('And my haq mehr?', theCard); box.append(el('div', { className: 'say' }, el('h1', {}, `Nikkah mubarak, ${NAME}.`), el('p', {}, 'Official in every way except the legal, social and actual ones.')), el('div', { className: 'foot' }, G ? el('p', {}, "That's us by the river. Touch the flowers.") : el('span'), go)); box.className = 'step in garden'; focusOn(go); };
+  const say = () => { const go = button('And my haq mehr?', theCard); box.append(el('div', { className: 'say' }, el('h1', {}, `Nikkah mubarak, ${NAME}.`), el('p', {}, 'Official in every way except the legal, social and actual ones.')), el('div', { className: 'foot' }, G ? el('p', {}, (HIM ? `${NAME} and ${HIM}, by the river. ` : "That's us by the river. ") + 'Touch the flowers.') : el('span'), go)); box.className = 'step in garden'; focusOn(go); };
   if (!G) { document.body.style.background = '#0a1a3c'; return say(); }
   if (!G.brush) { G.horizon = .5; G.setSky(SKY); } const cast = thrown && bunchBed ? G.scatter(bunchBed, 9000) : null, eye0 = [...G.eye], shift0 = [...G.shift], fov0 = G.fov, look0 = G.look; if (!thrown) clear(); orbit = 0;
   const L = {}, sow = () => { const g = getField(); for (const k of BEDS) { if (L[k]) G.remove(L[k]); const B = L[k] = G.plantBed(g[k], k === 'near' ? { mesh: { fine: G.mesh(13, 10) } } : {}); B.flat = g[k].flat; B.shadow = !['grass', 'far', 'wild'].includes(k); } moved = true; }; sow(); relayout = () => { field = null; sow(); };
