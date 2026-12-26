@@ -1,0 +1,37 @@
+/* base.css: one lamp, top left. Every widget is an object lying under it. */
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url(fonts/InstrumentSans-Regular.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 500; src: url(fonts/InstrumentSans-Medium.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 600; src: url(fonts/InstrumentSans-SemiBold.woff2) format('woff2'); }
+
+:root {
+  --sheet: #FBFAF8; --ink: #22201E; --soft: #6B6661; --edge: rgba(255,255,255,.9); --under: rgba(40,28,20,.14);
+  --font: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'Noto Nastaliq Urdu', 'Geeza Pro', sans-serif;
+  --grain: none; --k: 1;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; }
+body { display: grid; place-items: center; font: 400 15px/1.4 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; user-select: none; -webkit-user-select: none; cursor: default; }
+[hidden] { display: none !important; }
+button, select, textarea, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { appearance: none; border: 0; background: none; padding: 0; cursor: default; text-align: inherit; }
+img, canvas, svg { display: block; }
+
+/* the visible object; sizes come from catalog.js */
+.object { position: relative; width: var(--w); height: var(--h); }
+html.loading .object { opacity: 0; }
+.object { transition: opacity .35s ease; }
+
+/* a piece of paper */
+.sheet { background-color: var(--sheet); background-image: var(--grain); background-size: 256px 256px; border-radius: 3px;
+  box-shadow: inset 1px 1px 0 var(--edge), inset -1px -1px 0 var(--under), var(--cast); }
+:root { --cast: 0 .5px 1px rgba(30,18,10,.34), 1px 3px 5px rgba(30,18,10,.13), 5px 12px 24px rgba(30,18,10,.2), 8px 22px 30px rgba(30,18,10,.08);
+  --cast-filter: drop-shadow(0 .5px .6px rgba(30,18,10,.36)) drop-shadow(1px 3px 3px rgba(30,18,10,.13)) drop-shadow(5px 11px 11px rgba(30,18,10,.19)); }
+:root.dark { --cast: 0 .5px 1px rgba(0,0,0,.6), 1px 3px 6px rgba(0,0,0,.3), 5px 12px 26px rgba(0,0,0,.42);
+  --cast-filter: drop-shadow(0 .5px .6px rgba(0,0,0,.6)) drop-shadow(1px 3px 4px rgba(0,0,0,.3)) drop-shadow(5px 11px 12px rgba(0,0,0,.36)); }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.soft { color: var(--soft); }
+
+html.reduced *, html.reduced *::before, html.reduced *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }

@@ -1,0 +1,69 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create or update
+        required: true
+        default: v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, args: '--win --x64', app: 'app/dist/win-unpacked/Yaad.exe' }
+          - { os: macos-latest, args: '--mac --arm64', app: 'app/dist/mac-arm64/Yaad.app/Contents/MacOS/Yaad' }
+          # The Intel build is made on Apple silicon and tested there through Rosetta.
+          - { os: macos-latest, args: '--mac --x64', app: 'app/dist/mac/Yaad.app/Contents/MacOS/Yaad' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: app
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install Rosetta for the Intel build
+        if: matrix.args == '--mac --x64'
+        run: softwareupdate --install-rosetta --agree-to-license || true
+      - name: Smoke test
+        shell: bash
+        timeout-minutes: 5
+        run: '"./${{ matrix.app }}" --smoke'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaad-${{ strategy.job-index }}
+          if-no-files-found: error
+          path: |
+            app/dist/Yaad-*.exe
+            app/dist/Yaad-*.zip
+            app/dist/Yaad-*.dmg
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "Yaad $TAG" --notes "Download the file for your computer. The app is not signed with a paid certificate, so see the README if your computer warns you."
+          gh release upload "$TAG" files/* --repo "$REPO" --clobber
