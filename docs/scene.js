@@ -130,7 +130,7 @@ export function garden(aspect, { full = 1, seed = 11 } = {}) {
   const E = bed('low'), g = Math.round((tall ? 1100 : 2300) * full); for (let i = 0; i < g; i++) { const z = 1.05 - 2.9 * r() ** 1.25, x = r.r(-1.15, z > .5 ? 1.15 : z > .1 ? .32 : .02) * W * (1 - Math.min(0, z) * .16), y = ground(x, z) - .02, a = r() * TAU, near = clamp(1 - (1.05 - z) / 5); E.put({ at: [x, y, z], A: norm([r.n() * .3, 1, r.n() * .25]), D: [Math.cos(a), 0, Math.sin(a)], len: r.r(.12, .34) * lerp(.7, 1.05, near), wid: r.r(.007, .013) * lerp(2.2, 1, near), open: 0, curve: r.r(.3, 1.5), cup: .8, shape: 'blade', col: r() < .5 ? G2 : G3, vary: .06, hue: 9, thin: 1, gloss: .25, sheen: .4, shade: .35, ord: r(), shut: 1, sway: -.035, phase: x * 2.2 + z, flutter: .01 }); }
   // lotus leaves on the wet side, bougainvillea over the wall
   const F = bed('mid'); const lx = tall ? [.62, .4] : [.33, .46, .24]; lx.forEach((x, i) => lotusLeaf(F, r, x * W, .35 - i * .22, r.r(.08, .16), r.r(.13, .18) * (tall ? .8 : 1)));
-  const T = bed('mid'), Tw = bed('low'), Bl = bed('low'), o = { depth: tall ? 5 : 7, pull: tall ? [-.12, .42, 0] : [.12, .25, 0], tips: [] };
+  const T = bed('mid'), Tw = bed('low'), Bl = bed('low'), o = { depth: tall ? 5 : 7, pull: tall ? [-.3, .6, 0] : [.12, .25, 0], tips: [] };
   tree(T, Tw, Bl, r, [-W * (tall ? 1.02 : .97), -1.05, -.35], norm([tall ? .05 : .03, 1, 0]), tall ? .45 : .6, tall ? .04 : .052, o.depth, o);
   o.tips.filter(() => r() < (tall ? .5 : .55)).slice(0, Math.round(120 * full)).forEach(([p, , u]) => blossom(Bl, r, add(p, [r.n() * .02, r.n() * .02, .02]), r.r(.042, .064), clamp(.2 + u * .75)));
   for (const b of [C, D, E, Tw, Bl]) b.flat = true; T.tips = o.tips.length;
