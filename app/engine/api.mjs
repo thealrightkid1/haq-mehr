@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { config, dataDir, log, readJson, resource, saveConfig, vaultDir, writeAtomic } from './paths.mjs';
 import { addMemory, ensureVault, memories, publicMemory, retireMemory, setProfileName, updateMemory, walk } from './notes.mjs';
+import { moveVault } from './move.mjs';
 import { search } from './search.mjs';
 import { addPin, boards, mediaDir, processPending, removePin, updatePin } from './boards.mjs';
 import { connect, disconnect, sources, sync } from './sources.mjs';
@@ -14,10 +15,11 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
 
+const PICTURES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const merge = (a, b) => {
   const out = { ...a };
-  for (const [k, v] of Object.entries(b)) if (k !== '__proto__') out[k] = isObject(v) && isObject(out[k]) ? merge(out[k], v) : v;
+  for (const [k, v] of Object.entries(b)) if (!['__proto__', 'constructor', 'prototype'].includes(k)) out[k] = isObject(v) && isObject(out[k]) ? merge(out[k], v) : v;
   return out;
 };
 const daily = (list, offset = 0) => (list.length ? list[(Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + offset) % list.length] : null);
@@ -48,8 +50,13 @@ function today() {
     husband: daily(readJson(path.join(resource('kit'), 'husband.json'), [])) || '' };
 }
 
+function sameKey(given, key) {
+  const a = Buffer.from(String(given || '')), b = Buffer.from(key);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 /** `actions` come from the Electron main process; `widgets` is the widget manager, when there is one. */
-export async function createApi({ widgetsDir, actions = {}, widgets = () => null, port } = {}) {
+export async function createApi({ widgetsDir, actions = {}, widgets = () => null, port, windowKey = '' } = {}) {
   ensureVault();
   const token = crypto.randomBytes(24).toString('hex');
   const listeners = new Set();
@@ -70,7 +77,7 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
   };
 
   const setup = (extra = {}) => ({
-    firstRun: !config().setupDone, platform: process.platform, name: config().name || '', clients: links.clients(), bypass: links.bypass(),
+    firstRun: !config().setupDone, platform: process.platform, name: config().name || '', clients: links.clients(), bypass: links.bypass(), saving: links.savingState(), vault: vaultDir(),
     skills: links.skills(), login: actions.getLogin?.() ?? false, shortcut: actions.shortcut?.() ?? 'CommandOrControl+Shift+Y', ...extra,
   });
 
@@ -94,9 +101,14 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
     '/api/disconnect': (b) => (disconnect(String(b.id)) ? { ok: true } : missing('source')),
     '/api/sync': async () => ({ results: await sync(), sources: sources() }),
     '/api/setup/name': (b) => { rename(b.name); return setup(); },
-    '/api/setup/connect': (b) => { links.setClient(String(b.client), b.on === true); return setup(); },
-    '/api/setup/skills': (b) => { const notes = links.setSkills(b.on === true); return setup({ notes }); },
-    '/api/setup/bypass': (b) => { const r = links.setBypass(b.on, b.understood); return setup({ note: r.note }); },
+    '/api/setup/connect': (b) => { links.setClient(String(b.client), b.on); return setup(); },
+    '/api/setup/saving': async (b) => { const r = await links.setSaving(b.on); return setup({ note: r.note }); },
+    '/api/setup/skills': (b) => { if (typeof b.on !== 'boolean') throw new Error('on must be true or false'); const notes = links.setSkills(b.on); return setup({ notes }); },
+    '/api/setup/bypass': (b, req) => {
+      // Only a click in the app's own window carries this. A program that read the page token does not have it.
+      if (b.on !== false && !(windowKey && sameKey(req.headers['x-yaad-window'], windowKey))) throw Object.assign(new Error('Bypass can only be switched on in the Yaad window.'), { status: 403 });
+      const r = links.setBypass(b.on, b.understood); return setup({ note: r.note });
+    },
     '/api/setup/done': () => { saveConfig({ setupDone: true }); return setup(); },
     '/api/widgets': async (b) => {
       const w = widgets();
@@ -105,10 +117,15 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
       await w.set(String(id), patch);
       return w.list();
     },
-    '/api/app': (b) => {
+    '/api/app': async (b) => {
+      if (b.action === 'move-vault') {
+        const to = await actions.pickFolder?.();
+        if (to) { moveVault(to); watch(); changed(); }
+        return setup();
+      }
       const run = actions[{ 'open-home': 'openHome', 'open-vault': 'openVault', quit: 'quit', shortcut: 'setShortcut', login: 'setLogin' }[b.action]];
       if (!run) throw new Error('That action is not available here.');
-      run(b.value);
+      await run(b.value);
       return setup();
     },
   };
@@ -148,11 +165,14 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
     const inWidgets = pathname.startsWith('/widgets/') && widgetsDir;
     let rel = pathname === '/' ? 'index.html' : pathname.slice(inWidgets ? 9 : 1);
     let root = inWidgets ? widgetsDir : resource('home');
-    if (!inWidgets && /^lib\/(flora|grow)\.js$/.test(rel) && !fs.existsSync(path.join(root, rel))) { root = resource('docs'); rel = rel.slice(4); }
+    if (!inWidgets && /^lib\/(flora|grow)\.js$/.test(rel)) { root = resource('docs'); rel = rel.slice(4); }
     const file = path.resolve(root, rel);
     if (!file.startsWith(path.resolve(root) + path.sep) || rel.split(/[\\/]/).some((p) => p.startsWith('.'))) return send(res, 404, 'Not found', 'text/plain');
     let body;
-    try { body = fs.readFileSync(file); } catch { return send(res, 404, 'Not found', 'text/plain'); }
+    try {
+      if (!fs.realpathSync(file).startsWith(fs.realpathSync(root) + path.sep)) throw new Error('outside');
+      body = fs.readFileSync(file);
+    } catch { return send(res, 404, 'Not found', 'text/plain'); }
     const ext = path.extname(file).toLowerCase();
     if (ext === '.html') return page(res, body.toString('utf8'));
     send(res, 200, body, MIME[ext] || 'application/octet-stream');
@@ -178,8 +198,7 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
     try { pathname = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
 
     if (req.method === 'POST') {
-      const given = Buffer.from(String(req.headers['x-home-token'] || ''));
-      if (given.length !== token.length || !crypto.timingSafeEqual(given, Buffer.from(token))) return json(res, { error: 'Reload this window and try again.' }, 403);
+      if (!sameKey(req.headers['x-home-token'], token)) return json(res, { error: 'Reload this window and try again.' }, 403);
       if (pathname === '/api/pin/upload') {
         const bytes = await readBody(req, 25e6);
         const name = (url.searchParams.get('name') || '').replace(/\.\w+$/, '');
@@ -188,9 +207,10 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
       const handler = Object.hasOwn(posts, pathname) ? posts[pathname] : null;
       if (!handler) return json(res, { error: 'No such route.' }, 404);
       const raw = (await readBody(req, 1e6)).toString('utf8').trim();
-      const body = raw ? JSON.parse(raw) : {};
+      let body = {};
+      try { if (raw) body = JSON.parse(raw); } catch { throw new Error('Expected a JSON object.'); }
       if (!isObject(body)) throw new Error('Expected a JSON object.');
-      const out = await handler(body);
+      const out = await handler(body, req);
       json(res, out);
       if (!pathname.startsWith('/api/app')) changed();
       return;
@@ -207,7 +227,7 @@ export async function createApi({ widgetsDir, actions = {}, widgets = () => null
     if (pathname.startsWith('/media/')) {
       const file = path.join(mediaDir(), path.basename(pathname));
       const type = MIME[path.extname(file).toLowerCase()];
-      if (!type?.startsWith('image/') || !fs.existsSync(file)) return send(res, 404, 'Not found', 'text/plain');
+      if (!PICTURES.includes(type) || !fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) return send(res, 404, 'Not found', 'text/plain');
       return send(res, 200, fs.readFileSync(file), type, { 'Cache-Control': 'private, max-age=86400' });
     }
     staticFile(res, pathname);

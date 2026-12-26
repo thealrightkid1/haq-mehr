@@ -49,7 +49,7 @@ export function parseNote(text) {
     const item = /^\s*-\s+(.*)$/.exec(line);
     if (item && key) { (Array.isArray(meta[key]) ? meta[key] : (meta[key] = [])).push(scalar(item[1])); continue; }
     const kv = /^([\w-]+):(.*)$/.exec(line);
-    if (!kv) continue;
+    if (!kv || kv[1] === '__proto__') continue;
     key = kv[1];
     const v = kv[2].trim();
     meta[key] = v.startsWith('[') && v.endsWith(']') && !v.startsWith('[[') ? inlineList(v) : scalar(v);
@@ -86,7 +86,8 @@ export function walk(dir, skip = [], out = []) {
   let entries = [];
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
   for (const e of entries) {
-    if (e.name.startsWith('.') || skip.includes(e.name)) continue;
+    // Links are skipped: a note is only ever a real file inside the vault.
+    if (e.name.startsWith('.') || e.isSymbolicLink() || skip.includes(e.name)) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p, skip, out);
     else if (e.name.endsWith('.md')) out.push(p);
@@ -103,7 +104,7 @@ export function ensureVault() {
     fs.mkdirSync(path.join(root, d), { recursive: true });
   }
   const profile = path.join(root, 'Profile.md');
-  if (!fs.existsSync(profile)) fs.writeFileSync(profile, profileText(config().name));
+  if (!fs.existsSync(profile)) writeAtomic(profile, profileText(config().name));
   seed();
   return root;
 }
@@ -111,7 +112,7 @@ export function ensureVault() {
 export function setProfileName(oldName, name) {
   const profile = path.join(vaultDir(), 'Profile.md');
   ensureVault();
-  if (fs.readFileSync(profile, 'utf8') === profileText(oldName)) fs.writeFileSync(profile, profileText(name));
+  if (fs.readFileSync(profile, 'utf8') === profileText(oldName)) writeAtomic(profile, profileText(name));
 }
 
 /** Starter memories from kit/seed, copied once per vault and never over anything of hers. */
@@ -165,6 +166,7 @@ function freeName(dir, title, id) {
 export function addMemory({ text, type = 'fact', title, project, tags = [], source, supersedes, by = 'agent' }) {
   text = String(text || '').trim();
   if (!text) throw new Error('A memory needs some text.');
+  if (text.length > 20000) throw new Error('That is too long for one memory. Split it up.');
   ensureVault();
   type = typeOf(type);
   const id = `m${now().slice(0, 10).replaceAll('-', '')}-${crypto.randomBytes(3).toString('hex')}`;
@@ -183,6 +185,7 @@ export function updateMemory(id, { text, project, tags } = {}) {
   const next = { ...meta, id, updated: now() };
   if (project !== undefined) next.project = project ? link(project) : null;
   if (tags !== undefined) next.tags = tags;
+  if (text?.length > 20000) throw new Error('That is too long for one memory. Split it up.');
   writeNote(m.file, next, text?.trim() || body);
   return publicMemory(toMemory(m.file));
 }

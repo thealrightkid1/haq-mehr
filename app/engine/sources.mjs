@@ -12,7 +12,7 @@ const PRIVATE_PINTEREST = 'Pinterest would not show that board. It is probably p
 const limit = () => Number(process.env.YAAD_SYNC_LIMIT) || 60;
 
 const stateFile = () => path.join(boardsDir(), '_sources.json');
-const load = () => readJson(stateFile(), []);
+const load = () => [].concat(readJson(stateFile(), [])).filter((s) => s && typeof s.id === 'string' && typeof s.url === 'string');
 const save = (list) => writeAtomic(stateFile(), JSON.stringify(list, null, 1));
 
 export function sources() {
@@ -24,6 +24,7 @@ export function sources() {
 async function detect(input) {
   const raw = String(input || '').trim().replace(/^["']|["']$/g, '');
   if (!raw) throw new Error('Paste a link or a folder path.');
+  if (/^[\\/]{2}/.test(raw)) throw new Error('Only folders on this computer can be connected.');
   if (!/^https?:\/\//i.test(raw)) {
     const dir = path.resolve(raw.replace(/^~(?=[\\/]|$)/, home()));
     if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) {
@@ -59,8 +60,21 @@ async function detect(input) {
 const xmlText = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff))).replace(/&amp;/g, '&');
 
+/** Cut out each item by hand: a broken or hostile feed must not make this slow. */
+function items(xml) {
+  const out = [];
+  const open = /<(item|entry)\b/g;
+  for (let m; out.length < 1000 && (m = open.exec(xml));) {
+    const end = xml.indexOf(`</${m[1]}>`, m.index);
+    if (end < 0) break;
+    if (end - m.index < 2e5) out.push(xml.slice(m.index, end + m[1].length + 3));
+    open.lastIndex = end;
+  }
+  return out;
+}
+
 export function parseFeed(xml, base) {
-  return (xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/g) || []).map((item) => {
+  return items(xml).map((item) => {
     const tag = (n) => xmlText(new RegExp(`<${n}\\b[^>]*>([\\s\\S]*?)</${n}>`, 'i').exec(item)?.[1]).trim();
     const decoded = xmlText(item);
     const link = tag('link') || /<link\b[^>]*?href=["']([^"']+)/i.exec(decoded)?.[1];

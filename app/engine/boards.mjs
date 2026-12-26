@@ -37,6 +37,9 @@ export function sniff(b) {
   return null;
 }
 
+const safeKey = (s) => String(s).replace(/[^\w-]/g, '').slice(0, 40) || 'pin';
+const webLink = (s) => (/^https?:\/\//i.test(s || '') ? String(s).slice(0, 2000) : null);
+
 export function cacheImage(buffer, key) {
   const info = sniff(buffer);
   if (!info || !info.w || !info.h) return null;
@@ -45,7 +48,7 @@ export function cacheImage(buffer, key) {
   if (processor) {
     try { const done = processor(buffer); if (done) out = { ...done, raw: false }; } catch (e) { log(`resize: ${e.message}`); }
   }
-  const file = path.join(mediaDir(), `${key}.${out.ext}`);
+  const file = path.join(mediaDir(), `${safeKey(key)}.${out.ext}`);
   writeAtomic(file, out.buffer);
   return { image: relPath(file), w: out.w, h: out.h, tone: out.tone, palette: out.palette, raw: out.raw || null };
 }
@@ -68,23 +71,24 @@ const decode = (s) => s.replace(/&(amp|lt|gt|quot|apos|#39|#x27|#(\d+));/g, (m, 
   (n ? String.fromCodePoint(Math.min(Number(n), 0x10ffff)) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#x27': "'" }[e]));
 
 export function pageMeta(html, url) {
-  const tag = (...names) => {
-    for (const n of names) {
-      const m = new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]*?content=["']([^"']+)`, 'i').exec(html) ||
-        new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*?(?:property|name)=["']${n}["']`, 'i').exec(html);
-      if (m) return decode(m[1]).trim();
-    }
-    return null;
-  };
+  // Each tag is cut out first and read on its own, so a hostile page cannot make the matching slow.
+  const found = new Map();
+  for (const [t] of html.matchAll(/<meta\b[^>]{1,3000}>/gi)) {
+    const attr = (n) => { const m = new RegExp(`\\s${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(t); return m && (m[1] ?? m[2]); };
+    const name = (attr('property') || attr('name') || '').toLowerCase(), content = attr('content');
+    if (name && content && !found.has(name)) found.set(name, decode(content).trim());
+  }
+  const tag = (...names) => names.map((n) => found.get(n)).find(Boolean) || null;
   const image = tag('og:image', 'og:image:url', 'twitter:image');
   let imageUrl = null;
   try { if (image) imageUrl = new URL(image, url).href; } catch { /* broken tag */ }
-  return { title: tag('og:title', 'twitter:title') || decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || '').trim() || null,
+  return { title: tag('og:title', 'twitter:title') || decode(/<title[^>]{0,200}>([^<]{0,500})/i.exec(html)?.[1] || '').trim() || null,
     description: tag('og:description', 'description'), imageUrl };
 }
 
 export function savePin({ id, board, title, url, note, description, source, image }) {
   ensureVault();
+  url = webLink(url);
   const meta = { type: 'pin', id, board: boardName(board), title, url, note, description, source, saved: now(), ...image };
   const file = pinFile(meta.board, title, id);
   const body = [image?.image ? `![](${path.posix.basename(image.image)})` : '', url || '', note || ''].filter(Boolean).join('\n\n');
@@ -96,7 +100,11 @@ export function savePin({ id, board, title, url, note, description, source, imag
 export async function addPin({ url, imagePath, bytes, board, title, note }) {
   const id = `p${sha(`${url || ''}|${imagePath || ''}|${now()}|${Math.random()}`).slice(0, 10)}`;
   let image = null, description;
+  if (url && !webLink(url)) throw new Error('A pin needs an http or https link.');
   if (imagePath) {
+    // Opening a network path on Windows sends the login to that server.
+    if (/^[\\/]{2}/.test(imagePath)) throw new Error('Only images on this computer can be pinned.');
+    if (!fs.statSync(imagePath).isFile()) throw new Error('That is not an image file.');
     if (fs.statSync(imagePath).size > 25e6) throw new Error('That image is larger than 25 MB.');
     bytes = fs.readFileSync(imagePath);
     title ||= path.basename(imagePath, path.extname(imagePath));
@@ -157,9 +165,9 @@ export function boards() {
     const name = String(meta.board || UNSORTED);
     if (!map.has(name)) map.set(name, []);
     const image = meta.image ? path.posix.basename(String(meta.image)) : '';
-    map.get(name).push({ id: String(meta.id), src: image ? `/media/${encodeURIComponent(image)}` : '', w: meta.w || 600, h: meta.h || 800,
-      title: String(meta.title || ''), url: meta.url || null, note: meta.note || meta.description || '', tone: meta.tone || '#8a8580',
-      palette: meta.palette || [], saved: String(meta.saved || '') });
+    map.get(name).push({ id: String(meta.id), src: image ? `/media/${encodeURIComponent(image)}` : '', w: Number(meta.w) || 600, h: Number(meta.h) || 800,
+      title: String(meta.title || ''), url: webLink(meta.url), note: String(meta.note || meta.description || ''), tone: /^#[0-9a-f]{6}$/i.test(meta.tone) ? meta.tone : '#8a8580',
+      palette: [].concat(meta.palette || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)), saved: String(meta.saved || '') });
   }
   return [...map].sort((a, b) => (a[0] === UNSORTED) - (b[0] === UNSORTED) || b[1].length - a[1].length)
     .map(([board, pins]) => ({ board, pins: pins.sort((a, b) => b.saved.localeCompare(a.saved)) }));
@@ -174,15 +182,15 @@ export function processPending() {
     const meta = { ...pin.meta };
     delete meta.raw;
     try {
-      const old = path.join(vaultDir(), unlink(meta.image));
+      const old = path.join(mediaDir(), path.posix.basename(unlink(meta.image)));
       const fresh = cacheImage(fs.readFileSync(old), String(meta.id));
       if (fresh) {
         Object.assign(meta, fresh);
-        if (path.join(vaultDir(), fresh.image) !== old) fs.rmSync(old, { force: true });
+        if (path.basename(fresh.image) !== path.basename(old)) fs.rmSync(old, { force: true });
         n++;
       }
     } catch (e) { log(`resize ${meta.id}: ${e.message}`); }
-    if (!meta.raw) delete meta.raw;
+    delete meta.raw; // tried once; what cannot be resized stays as it came
     writeNote(pin.file, meta, pin.body);
   }
   return n;

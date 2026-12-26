@@ -1,12 +1,12 @@
 // Yaad's main process: the local server, the home window, the tray and the widgets.
-import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, nativeImage, nativeTheme, screen, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, nativeImage, screen, session, shell } from 'electron';
 import * as electron from 'electron';
-import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { appDir, config, dataDir, log, saveConfig, vaultDir } from './engine/paths.mjs';
+import { config, dataDir, log, saveConfig, vaultDir } from './engine/paths.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const smoke = process.argv.includes('--smoke');
@@ -17,10 +17,16 @@ if (smoke) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'yaad-smoke-'));
   Object.assign(process.env, { HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
     YAAD_HOME: path.join(home, '.yaad'), YAAD_VAULT: path.join(home, 'MemoryBase') });
+  process.on('exit', () => { try { fs.rmSync(home, { recursive: true, force: true }); } catch { /* still in use */ } });
   delete process.env.CLAUDE_CONFIG_DIR;
   delete process.env.CODEX_HOME;
+  delete process.env.XDG_CONFIG_HOME;
+  setTimeout(() => { console.log('FAIL: the smoke test took longer than 5 minutes'); app.exit(1); }, 3e5).unref();
 }
 app.setName('Yaad');
+app.enableSandbox();
+// Outside macOS the spelling checker would download a dictionary from Google.
+if (!mac) app.on('session-created', (s) => { s.setSpellCheckerLanguages([]); s.setSpellCheckerEnabled(false); });
 app.setPath('userData', path.join(dataDir(), 'electron'));
 
 let api, tray, widgets, home;
@@ -48,12 +54,21 @@ function processImage(buffer) {
   return { buffer: image.toJPEG(84), ext: 'jpg', w, h, tone: hex([r / n, g / n, b / n]), palette };
 }
 
+/** Links leave for the browser, and only as https. */
+function openLink(value) {
+  let url;
+  try { url = new URL(String(value)); } catch { return; }
+  if (url.protocol === 'http:') url.protocol = 'https:';
+  if (url.protocol === 'https:') shell.openExternal(url.href).catch((e) => log(`link: ${e.message}`));
+}
+
 // ---- every window, ours or the widgets', stays on our own origin
 app.on('web-contents-created', (_e, contents) => {
-  const outside = (url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); };
+  const outside = openLink;
   const ours = (url) => api && (url === api.origin || url.startsWith(`${api.origin}/`));
   contents.setWindowOpenHandler(({ url }) => { if (!ours(url)) outside(url); return { action: 'deny' }; });
   contents.on('will-navigate', (event, url) => { if (!ours(url)) { event.preventDefault(); outside(url); } });
+  contents.on('will-frame-navigate', (event) => { if (!ours(event.url)) event.preventDefault(); });
   contents.on('will-redirect', (event, url) => { if (!ours(url)) event.preventDefault(); });
   contents.on('will-attach-webview', (event) => event.preventDefault());
 });
@@ -73,19 +88,18 @@ function openHome() {
     return home;
   }
   const { max, ...bounds } = windowState();
-  const dark = nativeTheme.shouldUseDarkColors;
   home = new BrowserWindow({
     ...bounds, minWidth: 420, minHeight: 520, show: false, title: 'Yaad', icon: path.join(here, 'build', 'icon.png'),
-    backgroundColor: dark ? '#1a1918' : '#efedea',
+    backgroundColor: '#0B0B0A',
     titleBarStyle: mac ? 'hiddenInset' : 'hidden',
-    ...(mac ? {} : { titleBarOverlay: { color: '#00000000', symbolColor: dark ? '#efebe6' : '#22201e', height: 36 }, autoHideMenuBar: true }),
-    webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },
+    ...(mac ? {} : { titleBarOverlay: { color: '#00000000', symbolColor: '#E9E5DA', height: 36 }, autoHideMenuBar: true }),
+    webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
   });
   if (max) home.maximize();
   // With no title bar, the top strip of the page is what drags the window.
   home.webContents.on('did-finish-load', () => home.webContents.insertCSS(
-    'body::before{content:"";position:fixed;top:0;left:80px;right:150px;height:14px;z-index:2147483647;-webkit-app-region:drag}'));
-  home.once('ready-to-show', () => home.show());
+    'html::after{content:"";position:fixed;top:0;left:80px;right:150px;height:14px;z-index:2147483647;-webkit-app-region:drag}'));
+  home.once('ready-to-show', () => { if (!smoke) home?.show(); });
   const remember = () => {
     if (home.isDestroyed() || home.isMinimized()) return;
     saveConfig({ windowState: { ...home.getNormalBounds(), max: home.isMaximized() } });
@@ -117,13 +131,20 @@ function setShortcut(value) {
   }
   shortcut = next;
   saveConfig({ shortcut });
+  buildTray();
+}
+
+async function pickFolder() {
+  const { filePaths, canceled } = await dialog.showOpenDialog(...(home ? [home] : []), { title: 'Where should MemoryBase go?', buttonLabel: 'Move it here', properties: ['openDirectory', 'createDirectory'] });
+  return canceled ? null : filePaths[0];
 }
 
 function buildTray() {
   if (smoke) return;
   if (!tray) {
-    const icon = nativeImage.createFromPath(path.join(here, 'build', 'tray.png'));
-    tray = new Tray(mac ? icon.resize({ width: 18, height: 18 }) : icon);
+    const icon = nativeImage.createFromPath(path.join(here, 'build', mac ? 'tray-mac.png' : 'tray.png')).resize({ width: mac ? 18 : 32 });
+    if (mac) icon.setTemplateImage(true); // black shape only, so the menu bar colours it
+    tray = new Tray(icon);
     tray.setToolTip('Yaad');
     tray.on('double-click', openHome);
     if (!mac) tray.on('click', openHome);
@@ -138,6 +159,7 @@ function buildTray() {
     { label: 'Teach it', accelerator: shortcut, click: toggleTeach },
     ...(items.length ? [{ label: 'Widgets', submenu: items }] : []),
     { type: 'separator' },
+    { label: 'Open the memory folder', click: () => shell.openPath(vaultDir()) },
     { label: 'Start at login', type: 'checkbox', checked: getLogin(), click: (item) => setLogin(item.checked) },
     { label: 'Quit', click: () => app.quit() },
   ]));
@@ -148,9 +170,10 @@ async function loadWidgets() {
   try {
     const { createWidgets } = await import('./widgets/manager.mjs');
     const store = { get: config, set: saveConfig, dir: dataDir(), vault: vaultDir() };
-    return await createWidgets({ origin: api.origin, config: store, electron });
+    return await createWidgets({ origin: api.origin, config: store, electron, changed: api.changed, openLink });
   } catch (e) {
     log(`widgets: ${e.stack || e.message}`);
+    if (smoke) throw e;
     return null;
   }
 }
@@ -161,16 +184,32 @@ async function start() {
   const { createApi } = await import('./engine/api.mjs');
   setImageProcessor(processImage);
   session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'clipboard-sanitized-write'));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'clipboard-sanitized-write');
   if (!mac) Menu.setApplicationMenu(null);
+  const windowKey = crypto.randomBytes(24).toString('hex');
   api = await createApi({
-    widgetsDir: path.join(here, 'widgets'), widgets: () => widgets, port: smoke ? 0 : undefined,
+    widgetsDir: path.join(here, 'widgets'), widgets: () => widgets, port: smoke ? 0 : undefined, windowKey,
     actions: {
       openHome, openVault: () => shell.openPath(vaultDir()), quit: () => setTimeout(() => app.quit(), 100),
-      shortcut: () => shortcut, setShortcut, getLogin, setLogin,
+      shortcut: () => shortcut, setShortcut, getLogin, setLogin, pickFolder,
     },
   });
+  // The server switches bypass on only for a request from the home window, which is marked here on its way out.
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: [`${api.origin}/api/*`] }, (details, done) => {
+    const headers = { ...details.requestHeaders };
+    delete headers['X-Yaad-Window'];
+    if (home && !home.isDestroyed() && details.webContentsId === home.webContents.id) headers['X-Yaad-Window'] = windowKey;
+    done({ requestHeaders: headers });
+  });
   widgets = await loadWidgets();
-  if (smoke) return runSmoke();
+  if (smoke) {
+    const { runSmoke } = await import('./smoke.mjs');
+    const ok = await runSmoke({ api, widgets, openHome, version: app.getVersion() });
+    try { widgets?.destroy?.(); } catch { /* going away */ }
+    api.close();
+    process.stdout.write('', () => app.exit(ok ? 0 : 1));
+    return undefined;
+  }
 
   buildTray();
   try { globalShortcut.register(shortcut, toggleTeach); } catch (e) { log(`shortcut: ${e.message}`); }
@@ -179,9 +218,10 @@ async function start() {
     if (response === 0) { try { if (app.moveToApplicationsFolder()) return; } catch (e) { log(`move: ${e.message}`); } }
   }
   if (app.isPackaged) {
-    try { (await import('./connect.mjs')).refresh(); } catch (e) { log(`refresh: ${e.message}`); }
+    try { (await import('./connect.mjs')).refresh(log); } catch (e) { log(`refresh: ${e.message}`); }
   }
-  if (!process.argv.includes('--hidden') || !config().setupDone) openHome();
+  const quietly = process.argv.includes('--hidden') || (mac && app.getLoginItemSettings().wasOpenedAtLogin);
+  if (!quietly || !config().setupDone) openHome();
 
   const catchUp = async () => {
     try {
@@ -193,87 +233,13 @@ async function start() {
   setInterval(catchUp, 6 * 36e5);
 }
 
-/** --smoke: start hidden, try every GET route and the MCP server through this binary, print JSON, exit. */
-async function runSmoke() {
-  const out = { ok: false, version: app.getVersion(), packaged: app.isPackaged, checks: {} };
-  const check = async (name, fn) => {
-    try { out.checks[name] = (await fn()) ?? true; } catch (e) { out.checks[name] = `FAIL: ${e.message}`; }
-  };
-  const get = async (route) => {
-    const res = await fetch(api.origin + route, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(`${res.status}`);
-    return res;
-  };
-  const post = (route, body, headers = {}) => fetch(api.origin + route, { method: 'POST', body, headers: { 'X-Home-Token': api.token, ...headers } });
-  const png = nativeImage.createFromBitmap(Buffer.alloc(40 * 30 * 4, 160), { width: 40, height: 30 }).toPNG();
-
-  await check('GET /', async () => { if (!(await (await get('/')).text()).includes(api.token)) throw new Error('no token in page'); });
-  for (const route of ['/api/ping', '/api/data', '/api/search?q=contrast', '/api/setup', '/api/widgets', '/api/today']) {
-    await check(`GET ${route}`, async () => { await (await get(route)).json(); });
-  }
-  await check('GET /api/events', async () => {
-    const stop = new AbortController();
-    const res = await fetch(`${api.origin}/api/events`, { signal: stop.signal });
-    stop.abort();
-    if (res.status !== 200) throw new Error(`${res.status}`);
-  });
-  await check('pin upload, resize and GET /media', async () => {
-    const res = await post('/api/pin/upload?board=Smoke&name=dot.png', png, { 'Content-Type': 'image/png' });
-    const pin = await res.json();
-    if (!pin.image?.endsWith('.jpg')) throw new Error(pin.error || 'not resized');
-    await get(`/media/${path.basename(pin.image)}`);
-  });
-  await check('POST without token is refused', async () => {
-    const res = await fetch(`${api.origin}/api/memory`, { method: 'POST', body: '{}' });
-    if (res.status !== 403) throw new Error(`${res.status}`);
-  });
-  await check('foreign origin is refused', async () => {
-    const res = await post('/api/memory', '{}', { Origin: 'https://example.com' });
-    if (res.status !== 403) throw new Error(`${res.status}`);
-  });
-  await check('widget pages', async () => {
-    if (!widgets) return 'no widget manager';
-    for (const w of widgets.list()) await get(`/widgets/${w.id}.html`);
-    return `${widgets.list().length} served`;
-  });
-  await check('mcp', () => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(appDir(), 'mcp.mjs')], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true });
-    const replies = [];
-    let buffer = '';
-    const timer = setTimeout(() => { child.kill(); reject(new Error('timed out')); }, 20000);
-    child.stdout.on('data', (d) => { buffer += d; });
-    child.on('error', reject);
-    child.on('close', () => {
-      clearTimeout(timer);
-      try {
-        for (const line of buffer.split('\n').filter(Boolean)) replies.push(JSON.parse(line)); // anything else on stdout is a failure
-        const by = Object.fromEntries(replies.map((r) => [r.id, r.result]));
-        if (!by[1]?.protocolVersion || !by[2]?.tools?.length || by[3]?.isError !== false) throw new Error(`bad replies: ${buffer.slice(0, 300)}`);
-        resolve(`${by[2].tools.length} tools, protocol ${by[1].protocolVersion}`);
-      } catch (e) { reject(e); }
-    });
-    child.stdin.end([
-      { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'smoke', version: '1' } } },
-      { method: 'notifications/initialized' },
-      { id: 2, method: 'tools/list' },
-      { id: 3, method: 'tools/call', params: { name: 'memory_search', arguments: { query: 'contrast' } } },
-    ].map((m) => `${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`).join(''));
-  }));
-
-  out.ok = Object.values(out.checks).every((v) => !String(v).startsWith('FAIL'));
-  const text = JSON.stringify(out, null, 2);
-  if (process.env.YAAD_SMOKE_OUT) fs.writeFileSync(process.env.YAAD_SMOKE_OUT, text);
-  api.close();
-  process.stdout.write(`${text}\n`, () => app.exit(out.ok ? 0 : 1));
-}
-
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => api && openHome());
+  app.on('second-instance', () => api && !smoke && openHome());
   app.on('activate', () => api && !smoke && openHome());
   app.on('window-all-closed', () => { /* stays in the tray */ });
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); api?.close(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); try { widgets?.destroy?.(); } catch (e) { log(`widgets: ${e.message}`); } api?.close(); });
   app.whenReady().then(() => {
     if (mac && !smoke && process.argv.includes('--hidden')) app.dock?.hide();
     return start();

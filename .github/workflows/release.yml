@@ -1,69 +1,129 @@
 name: release
 
+# Builds, tests and smoke-tests Yaad on every push to a claude/ branch.
+# Publishes only for a v* tag, or when started by hand with "publish" ticked.
 on:
   push:
+    branches: ['claude/**']
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      publish:
+        description: Publish the result as a release
+        type: boolean
+        default: false
       tag:
-        description: Release tag to create or update
-        required: true
+        description: Release tag to create or update, when publishing
+        type: string
         default: v1.0.0
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build:
+    name: ${{ matrix.asset }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, args: '--win --x64', app: 'app/dist/win-unpacked/Yaad.exe' }
-          - { os: macos-latest, args: '--mac --arm64', app: 'app/dist/mac-arm64/Yaad.app/Contents/MacOS/Yaad' }
-          # The Intel build is made on Apple silicon and tested there through Rosetta.
-          - { os: macos-latest, args: '--mac --x64', app: 'app/dist/mac/Yaad.app/Contents/MacOS/Yaad' }
+          - { os: windows-latest, script: 'dist:win', asset: Yaad-Windows.exe }
+          - { os: macos-15, script: 'dist:mac-arm', asset: Yaad-Mac-AppleSilicon.dmg, arch: arm64 }
+          # The last Intel Macs GitHub offers, promised until autumn 2027.
+          - { os: macos-15-intel, script: 'dist:mac-intel', asset: Yaad-Mac-Intel.dmg, arch: x86_64 }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
       - run: npm ci
-        working-directory: app
-      - run: npx electron-builder ${{ matrix.args }} --publish never
-        working-directory: app
+      - run: npm test
+      - name: Build
+        run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Install Rosetta for the Intel build
-        if: matrix.args == '--mac --x64'
-        run: softwareupdate --install-rosetta --agree-to-license || true
-      - name: Smoke test
-        shell: bash
-        timeout-minutes: 5
-        run: '"./${{ matrix.app }}" --smoke'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: yaad-${{ strategy.job-index }}
-          if-no-files-found: error
-          path: |
-            app/dist/Yaad-*.exe
-            app/dist/Yaad-*.zip
-            app/dist/Yaad-*.dmg
+      - name: The file has the name the website links to
+        run: ls -l "dist/${{ matrix.asset }}"
 
-  release:
+      # Install it the way she will, then test that copy.
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Start-Process -FilePath "dist\${{ matrix.asset }}" -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "installer: $($setup.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\yaad\Yaad.exe'
+          if (-not (Test-Path $app)) { throw "not at $app" }
+          "YAAD_APP=$app" >> $env:GITHUB_ENV
+      - name: Install (Mac) and check the signature
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach "dist/${{ matrix.asset }}" -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disk"
+          ditto "$RUNNER_TEMP/disk/Yaad.app" "$RUNNER_TEMP/Yaad.app"
+          hdiutil detach "$RUNNER_TEMP/disk"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Yaad.app"
+          codesign -dv "$RUNNER_TEMP/Yaad.app" 2>&1 | grep -i 'signature=adhoc'
+          test "$(lipo -archs "$RUNNER_TEMP/Yaad.app/Contents/MacOS/Yaad")" = "${{ matrix.arch }}"
+          echo "YAAD_APP=$RUNNER_TEMP/Yaad.app/Contents/MacOS/Yaad" >> "$GITHUB_ENV"
+      - name: Smoke test the installed app
+        timeout-minutes: 8
+        run: |
+          export YAAD_SMOKE_OUT="$RUNNER_TEMP/smoke.txt"
+          code=0
+          "$YAAD_APP" --smoke > "$RUNNER_TEMP/smoke.log" 2>&1 || code=$?
+          cat "$YAAD_SMOKE_OUT" || cat "$RUNNER_TEMP/smoke.log"
+          if [ "$code" != 0 ]; then tail -100 "$RUNNER_TEMP/smoke.log"; exit 1; fi
+          grep -q '^PASS' "$YAAD_SMOKE_OUT"
+      - name: Check the installer scripts parse
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path ../install/install.ps1), [ref]$null, [ref]$e); if ($e) { $e; exit 1 }'
+          else
+            sh -n ../install/install.sh
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: app/dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
+      - name: Checksums
+        working-directory: files
+        run: |
+          sha256sum Yaad-Mac-AppleSilicon.dmg Yaad-Mac-Intel.dmg Yaad-Windows.exe > SHA256SUMS
+          cat SHA256SUMS
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
           REPO: ${{ github.repository }}
         run: |
+          case "$TAG" in v[0-9]*) ;; *) echo "The tag must look like v1.0.0"; exit 1 ;; esac
           gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "Yaad $TAG" --notes "Download the file for your computer. The app is not signed with a paid certificate, so see the README if your computer warns you."
           gh release upload "$TAG" files/* --repo "$REPO" --clobber

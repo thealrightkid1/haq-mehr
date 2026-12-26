@@ -13,6 +13,8 @@ const META = 'io.modelcontextprotocol/';
 
 console.log = console.info = console.warn = console.debug = console.error; // keep stdout clean
 
+process.stdout.on('error', () => process.exit(0)); // the app that started us has gone
+
 const send = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
 const fail = (id, code, message, data) => send({ id, error: { code, message, ...(data ? { data } : {}) } });
 const listed = () => TOOLS.map(({ run, ...t }) => t);

@@ -2,21 +2,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config, dataDir, home, log, readJson, vaultDir, writeAtomic } from './paths.mjs';
-import { ensureVault, link, safeName, walk, writeNote } from './notes.mjs';
+import { ensureVault, link, readNote, safeName, walk, writeNote } from './notes.mjs';
 
 export const claudeDir = () => process.env.CLAUDE_CONFIG_DIR || path.join(home(), '.claude');
 
 const REMINDER = /<(system-reminder|local-command-stdout|command-message|command-name|task-notification)>[\s\S]*?<\/\1>/g;
-const SECRETS = /\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abprs]-[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})/g;
+const KEYS = new RegExp([
+  /-----BEGIN [A-Z ]*PRIVATE KEY[A-Z ]*-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY[A-Z ]*-----|$)/,
+  /\b(?:sk|pk|rk)[-_][\w-]{16,}/, /\bgh[pousr]_\w{20,}/, /\bgithub_pat_\w{20,}/, /\bglpat-[\w-]{16,}/, /\bnpm_\w{30,}/, /\bhf_\w{20,}/,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, /\bAIza[\w-]{30,}/, /\bya29\.[\w-]{20,}/, /\bxox[abeoprs]-[\w-]{10,}/, /\bwhsec_\w{16,}/, /\bfigd_[\w-]{20,}/,
+  /\beyJ[\w-]{10,}\.[\w-]{10,}(?:\.[\w-]*)?/,
+].map((r) => r.source).join('|'), 'g');
 const luhn = (d) => [...d].reverse().reduce((s, c, i) => s + (i % 2 ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][c] : Number(c)), 0) % 10 === 0;
-export const redact = (s) => s.replace(SECRETS, '[secret removed]')
-  .replace(/((?:password|passwd|api[_ -]?key|secret|token)\s*[:=]\s*)\S+/gi, '$1[secret removed]')
-  .replace(/\b\d(?:[ -]?\d){12,18}\b/g, (m) => (luhn(m.replace(/\D/g, '')) ? '[card number removed]' : m));
+const GONE = '[secret removed]';
+
+/** Cuts out what is plainly a key, password or card number. It catches the obvious ones, not every one. */
+export const redact = (s) => String(s).replace(KEYS, GONE)
+  .replace(/(\b[a-z][a-z\d+.-]*:\/\/[^\s:/@]*:)[^\s/@]+(?=@)/gi, `$1${GONE}`)
+  .replace(/(\bauthorization["']?\s*[:=]\s*["']?(?:bearer|basic|token)\s+|\bbearer\s+(?=[\w.~+/-]*\d))[\w.~+/=-]{8,}/gi, `$1${GONE}`)
+  .replace(/((?:(?:pass(?:word|wd|phrase|code)|pwd|api[_ -]?key|cvv|cvc|otp)["']?\s*(?:[:=]|\bis\b)|(?:access[_-]?key|private[_-]?key|secret|token)["']?\s*[:=])\s*)(?:"[^"\n]+"|'[^'\n]+'|\[secret removed\]|[^\s,;"']+)/gi, `$1${GONE}`)
+  .replace(/(--?(?:password|passwd|token|api-key|secret)[ =])\S+/gi, `$1${GONE}`)
+  .replace(/\b\d(?:[ -]?\d){13,18}\b/g, (m) => (luhn(m.replace(/\D/g, '')) ? '[card number removed]' : m));
 
 const toolLine = (b) => {
   const input = b.input || {};
   const arg = ['file_path', 'path', 'command', 'url', 'query', 'description', 'pattern', 'skill'].map((k) => input[k]).find((v) => typeof v === 'string') || '';
-  return `> [${b.name || 'tool'}] ${arg.replace(/\s+/g, ' ').slice(0, 160)}`.trim();
+  return `> [${b.name || 'tool'}] ${redact(arg).replace(/\s+/g, ' ').slice(0, 160)}`.trim();
 };
 
 export function parseTranscript(file) {
@@ -25,7 +36,7 @@ export function parseTranscript(file) {
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     let d;
     try { d = JSON.parse(line); } catch { continue; }
-    if (d.type === 'custom-title') { title = d.customTitle || title; continue; }
+    if (d.type === 'custom-title') { title = redact(d.customTitle || title || ''); continue; }
     if ((d.type !== 'user' && d.type !== 'assistant') || d.isSidechain || d.isMeta) continue;
     cwd ||= d.cwd; start ||= d.timestamp; end = d.timestamp || end;
     const content = d.message?.content;
@@ -49,7 +60,19 @@ export function projectFromCwd(cwd) {
   return path.resolve(cwd) === home() ? '' : parts.at(-1) || '';
 }
 
+/** Saving conversations is its own choice, made in the app. Until then nothing is read. */
+export const saving = () => !!config().savingSince;
+
+/** Only Claude Code's own transcripts, whatever path a hook hands over. */
+export function isTranscript(file) {
+  try {
+    const root = fs.realpathSync(path.join(claudeDir(), 'projects')) + path.sep;
+    return typeof file === 'string' && file.endsWith('.jsonl') && fs.realpathSync(file).startsWith(root);
+  } catch { return false; }
+}
+
 export function ingest(file) {
+  if (!saving() || !isTranscript(file)) return null;
   const s = parseTranscript(file);
   if (!s) return null;
   ensureVault();
@@ -57,14 +80,14 @@ export function ingest(file) {
   const short = s.id.replace(/[^0-9a-z]/gi, '').slice(0, 8);
   const folder = path.join(vaultDir(), 'Sessions');
   const out = path.join(folder, day.slice(0, 7), `${day} ${safeName(s.title, 60)} (${short}).md`);
-  for (const old of walk(folder)) if (old.endsWith(` (${short}).md`) && old !== out) fs.rmSync(old);
+  for (const old of walk(folder)) if (short && old.endsWith(` (${short}).md`) && old !== out && readNote(old).meta.session_id === s.id) fs.rmSync(old);
   const project = projectFromCwd(s.cwd);
   const body = [`# ${s.title}`, ...s.turns.map((t) => `### ${t.role === 'user' ? 'You' : 'Claude'} · ${(t.at || '').slice(0, 16).replace('T', ' ')}\n${t.text}`)].join('\n\n');
   writeNote(out, { type: 'session', session_id: s.id, title: s.title, project: project ? link(project) : null, started: s.start, ended: s.end }, body);
   return out;
 }
 
-/** Catch up on transcripts the hook missed. Only those touched after she connected Claude Code. */
+/** Catch up on transcripts the hook missed. Only those touched after she switched saving on. */
 export function sweep() {
   const since = Date.parse(config().savingSince || '');
   if (!since) return 0;
