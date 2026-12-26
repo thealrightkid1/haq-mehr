@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0b0b0a">
+<meta name="theme-color" content="#081431">
 <title>nikkah.js</title>
 <meta name="description" content="There is a file here with your name on it.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,15 +17,14 @@
 <script type="module" src="site.js"></script>
 </head>
 <body>
-<canvas id="c" aria-hidden="true"></canvas>
-<div id="flies" aria-hidden="true"></div>
+<div id="sky" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <main id="stage" tabindex="-1"></main>
 <div id="view">
   <button id="viewbtn" type="button" aria-expanded="false" aria-controls="menu">View</button>
   <div id="menu" hidden>
     <label><input type="checkbox" id="m-sound" checked> Sound</label>
     <label><input type="checkbox" id="m-motion" checked> Motion</label>
-    <label>Print <select id="m-print"><option value="0">Clean</option><option value="1">Photocopy</option><option value="2">Negative</option><option value="3">Infrared</option></select></label>
     <button type="button" id="m-skip">Skip to the haq mehr</button>
     <button type="button" id="m-again">Start over</button>
   </div>

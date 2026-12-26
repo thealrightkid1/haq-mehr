@@ -1,0 +1,27 @@
+<!-- paints everything in docs/paint. serve the repo, open this page, and call field/stage, flower, bunch or texture. each returns a picture. -->
+<!doctype html><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,400..900&family=Martian+Mono:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap"><style>body{margin:0;background:#000}</style><canvas id=c></canvas>
+<script type=module>
+import { Garden } from '../docs/grow.js'; import { Bed, plant, clamp, lerp } from '../docs/flora.js';
+import { DARK, NIGHT, SKY, garden, bouquet } from './scene.js'; import { print } from '../docs/posters.js';
+await Promise.all([document.fonts.load('900 40px Archivo'),document.fonts.load('500 20px "Martian Mono"'),document.fonts.load('700 40px "Noto Nastaliq Urdu"','گلاب')]);
+const cv=document.querySelector('#c'); let G;
+function size(w,h,css){ cv.style.width=css+'px'; cv.style.height=css*h/w+'px'; G=new Garden(cv,{font:'"Martian Mono", monospace',code:'const flower = petal => petal * sun; ',maxDpr:9}); G.quality=1; G.shadowEvery=1; G.skyEvery=1; G.pix=0; G.paint=1; G.ink=0; Object.defineProperty(window,'devicePixelRatio',{value:w/css,configurable:true}); G.resize(); }
+const BEDS=['grass','wild','far','crowd','edge','near','tree','twigs','blossom']; const L={};
+window.field=(w,h,css,couple=true)=>{ size(w,h,css); G.horizon=.5; G.setSky(couple?SKY:{...SKY,sprites:(a,b)=>SKY.sprites(a,b).slice(0,-1)}); const g=garden(w/h,{full:w<h?.85:1}); for(const k of BEDS){ const B=L[k]=G.plantBed(g[k],k==='near'?{mesh:{fine:G.mesh(18,14)}}:{}); B.flat=g[k].flat; B.shadow=!['grass','far','wild'].includes(k); B.reveal=B.bloom=1; }
+ Object.assign(G,{day:1,look:NIGHT,eye:[0,-.16,5.2],aim:[0,.1,0],fov:.4,shift:[0,0],lightBox:2.6}); return Object.keys(SKY)+''+SKY.sprites(w/h,.5).map(x=>x[0].name); };
+window.stage=(o,t=2)=>{ for(const k of BEDS){ const v=o===1?1:(o[k]??0); L[k].reveal=v; L[k].bloom=v?lerp(.05,1,v):.05; } G.draw(t); return o===1||window.png?cv.toDataURL('image/png'):0; };
+window.grow=(p,t)=>{ const ease=t=>t*t*(3-2*t); BEDS.forEach((k,i)=>{ const u=clamp((p-i*.075)/.36); L[k].reveal=ease(u); L[k].bloom=lerp(.05,1,ease(clamp((p-i*.075)/.4))); }); G.pix=p>=1?0:1; G.draw(t); return cv.toDataURL('image/jpeg',.94); };
+const F={gulab:{h:1.27,z:.66,tilt:.42},genda:{h:1.22,z:.66,tilt:.5},motia:{h:1.22,z:.62,tilt:.5},nargis:{h:1.24,z:.66,tilt:.35},surajmukhi:{h:1.25,z:.74,tilt:.2}};
+const two=(t=2)=>{ const r=[]; for(const v of [0,.5]){ G.look={...G.look,g0:[v,v,v],g1:[v,v,v]}; G.draw(t); r.push(cv.toDataURL('image/png')); } return r; };
+window.flower=(id,w,h,css,poster=true)=>{ size(w,h,css); const f=F[id],H=css*h/w; Object.assign(G,{day:0,look:{...DARK,vig:0,bloom:0,keyC:[2.3,2.2,2.1]},eye:[0,0,5.2],aim:[0,0,0],fov:2*Math.atan(1/5.2),lightBox:1.35,shift:[0,0]});
+ const ph=H*.8,pw=ph*.75,x=(css-pw)/2,y=H*.1,pp=G.perPixel(0),s=ph*pp/1.68,X=0,Y=G.unproject(x,y+ph)[1]; G.box=[x/css,1-(y+ph)/H,(x+pw)/css,1-y/H]; const b=new Bed(3); plant(b,{species:id,x:X,y:Y-.1*s,h:f.h*s,size:f.z*s,seed:4,lean:0,yaw:-.08,tilt:f.tilt}); const B=G.plantBed(b,{mesh:{fine:G.mesh(22,18)}}); B.reveal=B.bloom=1; if(poster){G.setPrint(print(id)); G.ink=1;} return two(); };
+window.bunch=(w,h,css)=>{ size(w,h,css); Object.assign(G,{day:0,look:{...DARK,vig:0,bloom:0,focus:5.2},eye:[0,0,5.6],aim:[0,0,0],fov:2*Math.atan(1/5.2),lightBox:1.7,lightAim:[0,0,0],shift:[0,0]}); const B=G.plantBed(bouquet(),{mesh:{fine:G.mesh(20,16)}}); B.reveal=B.bloom=1; return two(); };
+// strokes for the lettering and the buttons
+window.texture=n=>{ const btn=n==='btn'||n==='ghost',W=btn?900:1000,H=btn?170:700,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let q=n.length*977+n.charCodeAt(0);const R=()=>{q=(q*1664525+1013904223)>>>0;return q/4294967296};
+ const T={gold:['#ffd84a','#ffe680','#fccb2e','#f7b91f','#fff0a6','#ffdf5e'],btn:['#ffd84a','#ffdf62','#fdcc33','#f9c12a','#ffe788'],cream:['#fffaf0','#f4ead0','#fff6e0','#ece6da','#fdf0cf','#f7f3ea'],ghost:['#0c1a40','#10224f','#0a1534','#142a60','#0b1838']}[n];g.lineCap='round';
+ const st=(x,y,L,w,a,k)=>{const co=Math.cos(a)*L/2,si=Math.sin(a)*L/2,b=(R()-.5)*8;const l=(o,cl,lw,al)=>{g.globalAlpha=al;g.strokeStyle=cl;g.lineWidth=lw;g.beginPath();g.moveTo(x-co,y-si+o);g.quadraticCurveTo(x,y+b+o,x+co,y+si+o);g.stroke()};l(0,k,w,1);l(-w*.25,n==='ghost'?'#5f8ad8':'#ffffff',w*.13,n==='ghost'?.3:.5);l(w*.25,n==='ghost'?'#020617':'#a8731a',w*.12,n==='cream'?.16:.3)};
+ if(btn){ g.fillStyle=T[0];g.globalAlpha=1;g.fillRect(20,16,W-40,H-32);for(let i=0;i<150;i++){const w=16+R()*12,L=130+R()*180;st(L/2+w/2+2+R()*(W-L-w-4),w/2+3+R()*(H-w-6),L,w,(R()-.5)*.05,T[R()*T.length|0]);} }
+ else { g.fillStyle=T[0];g.fillRect(0,0,W,H);for(let i=0;i<2600;i++)st(R()*W,R()*H,40+R()*50,9+R()*8,-.35+.5*Math.sin(i*.7)*R(),T[R()*T.length|0]); }
+ return c.toDataURL('image/png'); };
+window.ready=1;
+</script>

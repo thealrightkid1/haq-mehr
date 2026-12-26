@@ -1,5 +1,5 @@
 // scene.js: a field beside a river at night. The sky and water are a painting that keeps being painted; everything in front of them is planted.
-import { Bed, plant, FLOWERS, head, petal, stem, leaf, rng, lerp, clamp, add, norm, cross, GREEN, GOLDEN, TAU, TUBE, BEAD } from './flora.js';
+import { Bed, plant, FLOWERS, head, petal, stem, leaf, rng, lerp, clamp, add, norm, cross, GREEN, GOLDEN, TAU, TUBE, BEAD } from '../docs/flora.js';
 
 export const DARK = { key: [-.55, .75, .62], keyC: [2.15, 1.98, 1.78], rim: [.75, .35, -.7], rimC: [1.3, 1.15, 1.45], sky: [.2, .19, .25], gnd: [.1, .065, .07], fogC: [.02, .016, .02], fog: 0, expo: .92, focus: 5.2, blur: 0, g0: [.043, .034, .042], g1: [.135, .095, .115], bloom: .3, vig: .6, codeC: [.98, .8, .72], scale: .55 };
 export const NIGHT = { key: [-.3, .78, .66], keyC: [2.4, 2.42, 2.5], rim: [.6, .55, -.7], rimC: [3.1, 2.7, 1.7], sky: [.13, .17, .27], gnd: [.02, .035, .04], fogC: [.008, .02, .05], fog: .13, expo: .9, focus: 5.2, blur: .05, g0: [.043, .034, .042], g1: [.135, .095, .115], bloom: .42, vig: .45, codeC: [.93, 1, .45], scale: .55 };

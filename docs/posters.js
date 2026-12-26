@@ -86,19 +86,18 @@ function foil(g, w, h) {
   }
   g.putImageData(im, 0, 0);
 }
-export function card(name, back) {
+export function card(name, back, art) {
   const w = 1284, h = 810, [c, g] = sheet(w, h), text = (t, x, y, font, colour, align = 'left') => { g.font = font; g.fillStyle = colour; g.textAlign = align; g.fillText(t, x, y); };
-  foil(g, w, h); const L = (draw, seed, amount) => { const [l, q] = sheet(w, h); draw(q); wear(l, seed, amount); g.drawImage(l, 0, 0); };
+  if (art) { g.drawImage(art, 0, 0, w, h); g.fillStyle = back ? 'rgba(5,12,34,.72)' : 'rgba(5,12,34,.2)'; g.fillRect(0, 0, w, h); g.shadowColor = '#050c22'; g.shadowBlur = 14; } else foil(g, w, h); const L = (draw, seed, amount) => { const [l, q] = sheet(w, h); draw(q); wear(l, seed, amount); g.drawImage(l, 0, 0); };
   if (!back) {
-    L(q => { q.strokeStyle = INK.bone; q.globalAlpha = .34; q.lineWidth = 1.6; for (let i = 0; i < 520; i++) { const u = Math.sqrt(i / 520), a = i * GOLDEN; q.beginPath(); q.ellipse(w * .77 + Math.cos(a) * 285 * u, h * .47 + Math.sin(a) * 285 * u, 3 + 11 * u, 2 + 5 * u, a, 0, TAU); q.stroke(); } }, 31, .4);
-    L(q => { q.fillStyle = INK.acid; q.font = `900 236px ${SANS}`; q.fillText('Yours', 44, 420); }, 32, .7);
+    L(q => { q.fillStyle = '#ffd84a'; q.font = `900 236px ${SANS}`; q.fillText('Yours', 44, 420); }, 32, .7);
     text('Online nikkah office', 60, 92, `800 34px ${SANS}`, INK.bone); text('Haq mehr', w - 60, 92, `800 34px ${SANS}`, INK.bone, 'right');
-    text('\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022', 60, 556, `500 38px ${MONO}`, INK.bone); text('valid whenever', 60, 606, `500 20px ${SANS}`, '#b9b5aa');
-    text(name, 60, 734, `700 32px ${SANS}`, INK.bone); text('wife (online)', 60, 764, `500 20px ${SANS}`, '#b9b5aa');
-    text('Visa', w - 60, 734, `900 56px ${SANS}`, INK.bone, 'right'); text('the card, not the abroad one', w - 60, 764, `500 20px ${SANS}`, '#b9b5aa', 'right');
+    text('\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022', 60, 556, `500 38px ${MONO}`, INK.bone); text('valid whenever', 60, 606, `500 20px ${SANS}`, '#e9e5da');
+    text(name, 60, 734, `700 32px ${SANS}`, INK.bone); text('wife (online)', 60, 764, `500 20px ${SANS}`, '#e9e5da');
+    text('Visa', w - 60, 734, `900 56px ${SANS}`, INK.bone, 'right'); text('the card, not the abroad one', w - 60, 764, `500 20px ${SANS}`, '#e9e5da', 'right');
   } else {
     g.fillStyle = '#030303'; g.fillRect(0, 86, w, 150); g.fillStyle = INK.bone; g.fillRect(60, 300, 760, 104);
-    g.direction = 'rtl'; text('آپ کا شوہر', 440, 366, `600 50px ${URDU}`, INK.blue, 'center'); g.direction = 'ltr'; text('CVV: ask him', 860, 366, `800 34px ${SANS}`, INK.acid);
+    g.direction = 'rtl'; text('آپ کا شوہر', 440, 366, `600 50px ${URDU}`, INK.blue, 'center'); g.direction = 'ltr'; text('CVV: ask him', 860, 366, `800 34px ${SANS}`, '#ffd84a');
     small(g, 'for one free week of claude. if found please give it back to my wife. thank you, big love.', 60, 480, w - 120, 27, INK.bone);
   }
   return c;
