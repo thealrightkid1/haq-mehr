@@ -4,21 +4,22 @@ export const TYPE_NAME = { 'how-i-work': 'How I work', like: 'Like', dislike: 'D
 export const TYPE_PLURAL = { ...TYPE_NAME, like: 'Likes', dislike: 'Dislikes', idea: 'Ideas', decision: 'Decisions', lesson: 'Lessons', person: 'People', fact: 'Facts', reference: 'References' };
 const T = list => Object.fromEntries(TYPES.map((t, i) => [t, list[i]]));
 
+// ground, ink, one loud ink, and a colour for each kind of memory
 //                                                      work       like       dislike    idea       history    decision   lesson     person     fact       reference
 export const PALETTES = [
-  { id: 'daylight', name: 'Daylight', ground: '#F3F5F1', ink: '#1C211E', types: T(['#2F6B4F', '#E2476B', '#8C2F39', '#F2A01E', '#8A6A4F', '#1F5FA8', '#D9622B', '#C95FA0', '#3F8F97', '#8B9A2E']) },
-  { id: 'rani', name: 'Rani', ground: '#F8D5DB', ink: '#4B0F26', types: T(['#B3123F', '#E8175D', '#5A1230', '#F26B1D', '#A3533F', '#7A1B5B', '#D8402E', '#EF4D8C', '#2E7264', '#E08A17']) },
-  { id: 'pool', name: 'Pool', ground: '#CDE8EA', ink: '#0B394A', types: T(['#0F6E86', '#F0524A', '#23395B', '#F4AB22', '#6E7F66', '#1557A0', '#E8743A', '#E8688C', '#3E9DB6', '#23805F']) },
-  { id: 'monsoon', name: 'Monsoon', ground: '#0F221F', ink: '#E1EDDF', types: T(['#5FBF8F', '#FF7A8A', '#C4606A', '#FFC24B', '#BB9C7D', '#6FB4E8', '#FF9454', '#F2A7CE', '#7FD1CB', '#C4D65A']) },
-  { id: 'press', name: 'Night press', ground: '#111113', ink: '#F1EFE8', types: T(['#00B093', '#FF4B8B', '#E5483A', '#FFE14D', '#A7A199', '#3F8CFF', '#FF7A2F', '#FF9FC6', '#E9E6DC', '#8FD14F']) },
-  { id: 'kiln', name: 'Kiln', ground: '#3A1712', ink: '#FBE3D0', types: T(['#E7A77B', '#FF6A4D', '#D2503C', '#FFC56B', '#BE8F77', '#8FB8B0', '#F08A3C', '#F7B5A0', '#DAD3BF', '#A9BA78']) },
+  { id: 'acid', name: 'Acid', ground: '#0B0B0A', ink: '#E9E5DA', loud: '#DFFF1B', types: T(['#DFFF1B', '#F0567F', '#E3211C', '#F4F1E6', '#8E9BC9', '#4A4DF2', '#6F8F3A', '#F29A2E', '#9FB3AE', '#B79AD6']) },
+  { id: 'ultra', name: 'Ultramarine', ground: '#07081A', ink: '#E9E5DA', loud: '#2B2BE8', types: T(['#5D63FF', '#E9E5DA', '#E3211C', '#A9B4FF', '#77809F', '#3E43F5', '#8FB7E8', '#C7B4E8', '#9AA3B8', '#6C7BD9']) },
+  { id: 'blood', name: 'Blood', ground: '#100605', ink: '#EFE3D6', loud: '#E3211C', types: T(['#E9E5DA', '#F0567F', '#E3211C', '#FFB49E', '#9C7A6C', '#C9B3D9', '#D9622B', '#F2836B', '#B9ADA3', '#A83A4E']) },
+  { id: 'bottle', name: 'Bottle', ground: '#081611', ink: '#E4E9DC', loud: '#C9B3E6', types: T(['#7FCF9B', '#F0A0B9', '#D9544A', '#E9F0B8', '#8C9C7A', '#7FB6C9', '#A8C255', '#E8B27C', '#B5C4BA', '#C9B3E6']) },
+  { id: 'xerox', name: 'Photocopier', ground: '#121211', ink: '#EDEAE2', loud: '#EDEAE2', types: T(['#FFFFFF', '#D9D6CE', '#6E6C67', '#F4F1E6', '#8B8983', '#C4C1B9', '#A5A29B', '#E2DFD7', '#97948D', '#B8B5AD']) },
+  { id: 'bone', name: 'Bone', ground: '#E9E5DA', ink: '#0B0B0A', loud: '#E3211C', types: T(['#5C6E14', '#C7305B', '#B5140F', '#B77A12', '#56608C', '#2B2BE8', '#4C6A23', '#BF5E12', '#4F6660', '#76559B']) },
 ];
 
-/** settings -> {ground, ink, types}. Shared by the app and anything else that wants her colours. */
+/** settings -> {id, ground, ink, loud, types}. Shared by the app, the worlds and the widgets. */
 export function resolvePalette(s = {}) {
-  if (s.palette === 'custom' && s.custom?.ground) return { ground: s.custom.ground, ink: s.custom.ink, types: { ...PALETTES[0].types, ...s.custom.types } };
+  if (s.palette === 'custom' && isHex(s.custom?.ground) && isHex(s.custom?.ink)) { const types = { ...PALETTES[0].types, ...s.custom.types }; return { id: 'custom', ground: s.custom.ground, ink: s.custom.ink, loud: isHex(s.custom.loud) ? s.custom.loud : Object.values(types).sort((a, b) => hexLch(b)[1] - hexLch(a)[1])[0], types }; }
   const p = PALETTES.find(x => x.id === s.palette) || PALETTES[0];
-  return { ground: p.ground, ink: p.ink, types: { ...p.types } };
+  return { id: p.id, ground: p.ground, ink: p.ink, loud: p.loud, types: { ...p.types } };
 }
 
 // ---------- colour maths, OKLab
@@ -97,7 +98,8 @@ export async function paletteFrom(srcs, dark = false) {
   for (let i = 0; cols.length && cols.length < 10; i++) { const [L, C, h] = cols[i % picked.length]; cols.push([dark ? Math.min(.9, L + .12) : Math.max(.3, L - .13), C * .8, h + 14]); }
   if (!cols.length) cols = TYPES.map((_, i) => [dark ? .55 + i * .035 : .7 - i * .04, .01, ground[2]]);
   // hand them out so a like still looks like a like: nearest hue first
-  const types = {}, left = [...TYPES], want = PALETTES[dark ? 3 : 0].types;
+  const types = {}, left = [...TYPES], want = PALETTES[dark ? 0 : PALETTES.length - 1].types;
   while (left.length) { let b = [0, 0, 1e9]; left.forEach((t, i) => { const w = hexLch(want[t]); cols.forEach((c, j) => { const dh = Math.abs(((c[2] - w[2] + 540) % 360) - 180); const d = dh / 180 + Math.abs(c[0] - w[0]) * .6 + Math.abs(c[1] - w[1]); if (d < b[2]) b = [i, j, d]; }); }); const [t] = left.splice(b[0], 1), [c] = cols.splice(b[1], 1); types[t] = readable(lchHex(c), G, 2.2); }
-  return { ground: G, ink: lchHex(ink), types };
+  const loud = Object.values(types).sort((a, b) => hexLch(b)[1] - hexLch(a)[1])[0];
+  return { ground: G, ink: lchHex(ink), loud, types };
 }

@@ -1,4 +1,5 @@
 // sky.js: a night sky over the mountains. Every memory is a star, every type of memory is its own constellation.
+import { Sheet, inks } from './lib-a.js';
 const TYPES = ['how-i-work', 'like', 'dislike', 'idea', 'history', 'decision', 'lesson', 'person', 'fact', 'reference'];
 const NAMES = ['How I work', 'Likes', 'Dislikes', 'Ideas', 'History', 'Decisions', 'Lessons', 'People', 'Facts', 'References'];
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -114,7 +115,7 @@ void main(){vec4 s=vec4(0);vec2 f=gl_FragCoord.xy+uOff;
  int n=int(uSS);for(int i=0;i<n;i++){vec2 j=n==2?vec2(float(i),float(i))-.5:vec2(float(i&1),float(i>>1))-.5;vec4 c=shade(f+j*.5);s+=vec4(c.rgb*c.a,c.a);}s/=uSS;
  o=s;}`;
 
-const SKY = `uniform vec2 uRes,uPole,uRot;uniform float uS,uT,uMilky,uHour,uLight,uBase,uH,uDpr,uCalm,uGrain;uniform vec3 uZen,uMid,uLow,uHor,uCool,uWarm,uRose,uAir,uRock,uSnow,uSun;
+const SKY = `uniform vec2 uRes,uPole,uRot;uniform float uS,uT,uMilky,uHour,uLight,uBase,uH,uDpr,uCalm,uGrain;uniform vec3 uZen,uMid,uLow,uHor,uCool,uWarm,uRose,uAir,uRock,uSnow,uSun,uGround,uInk;
 uniform sampler2D uMW,uLand;uniform vec4 uLandBox;out vec4 o;${NOISE}
 void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);float e=clamp((uBase-px.y)/uBase,0.,1.);
  float az=(px.x-uRes.x*.24)/uRes.x;float side=exp(-az*az*3.4);
@@ -139,13 +140,18 @@ void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);float e=clamp((uB
  if(fy>-.7){float mm=fbm(vec2(px.x/uH*2.4+uT*.008*uCalm,px.y/uH*7.),4);float band=exp(-pow((fy-.14)/.27,2.));c=mix(c,mix(uMid,uHor,.5),band*(.18+.62*mm)*mix(.55,.8,uLight));}
 
  float vg=length((px-uRes*.5)/uRes);c*=1.-mix(.22,.07,uLight)*smoothstep(.45,.85,vg);
+ // printed: the photograph goes through a coarse screen, so up close the whole sky is dots of ink
+ const vec3 K=vec3(.3,.6,.1);float g0=dot(uGround,K),v=clamp((dot(c,K)-g0)/(dot(uInk,K)-g0),0.,1.);v=uLight<.5?smoothstep(.06,.98,v):.78*smoothstep(.12,1.,v);
+ float sc=2.9*uDpr;vec2 hq=mat2(.7071,-.7071,.7071,.7071)*px/sc;float hr=length(fract(hq)-.5),ht=sqrt(v)*.74;float dt=mix(1.,.9,uLight)*(1.-smoothstep(ht-.7/sc,ht+.7/sc,hr))*smoothstep(.015,.06,v);
+ c=mix(mix(uGround,c,mix(.30,.12,uLight)),mix(c,uInk,.62),dt);
  vec2 gp=floor(px/uDpr);float gr=h1(gp)+h1(gp+91.7)-1.;float lum=dot(c,vec3(.3,.6,.1));c+=gr*(uGrain*(.35+1.3*sqrt(max(lum,0.))*(1.-lum))+1.2/255.);o=vec4(c,1);}`;
 
 // the near hills go over the stars, so the twigs of the tree really stand in front of the sky
 const FORE_V = `uniform vec2 uRes;uniform vec4 uForeBox;out vec2 vU;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vU=k;vec2 s=uForeBox.xy+k*uForeBox.zw;gl_Position=vec4(s/uRes*vec2(2,-2)+vec2(-1,1),0,1);}`;
-const FORE_F = `in vec2 vU;uniform vec2 uRes;uniform float uT,uH,uLight,uCalm,uDpr,uGrain;uniform vec3 uMid,uHor,uNear,uLamp;uniform sampler2D uFore;out vec4 o;${NOISE}
+const FORE_F = `in vec2 vU;uniform vec2 uRes;uniform float uT,uH,uLight,uCalm,uDpr,uGrain;uniform vec3 uMid,uHor,uNear,uLamp,uInk;uniform sampler2D uFore;out vec4 o;${NOISE}
 void main(){vec4 f=texture(uFore,vU);if(f.a+f.g<.004)discard;vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);float fy=1.-(uRes.y-px.y)/(uH*.205);
  vec3 k=f.rgb/max(f.a,.004);float fr=smoothstep(.36,.6,k.r);vec3 g=mix(uNear,mix(uMid,uHor,.35),clamp(k.r*k.r*.6+fr*.34*smoothstep(.25,.72,fy),0.,1.))*(.86+.28*smoothstep(1.,.2,fy));
+ float ir=(1.-uLight)*smoothstep(.125,.09,k.r);g=mix(g,uInk*.93,ir);// infrared: bark and people come out white
  float fl=.94+.06*sin(uT*7.)*sin(uT*3.1)*uCalm;vec2 gp=floor(px/uDpr);float gr=h1(gp)+h1(gp+91.7)-1.;
  float vg=1.-mix(.22,.07,uLight)*smoothstep(.45,.85,length((px-uRes*.5)/uRes));
  o=vec4(g*vg*f.a+uLamp*f.g*fl*mix(1.,.6,uLight)+gr*uGrain*.4*f.a,f.a);}`;
@@ -277,7 +283,7 @@ export default {
     const P = { milky: program(gl, QUAD, MILKY), land: program(gl, QUAD, LAND), sky: program(gl, QUAD, SKY), fore: program(gl, FORE_V, FORE_F), field: program(gl, FIELD_V, FIELD_F), star: program(gl, STAR_V, STAR_F), trail: program(gl, TRAIL_V, TRAIL_F), line: program(gl, LINE_V, LINE_F), text: program(gl, TEXT_V, TEXT_F) };
     let opt = { lines: 'soft', names: false, milky: .7, hour: .8, turn: 'gentle' }, pal = ctx.palette, col = null, reduced = !!ctx.reduced;
     let W = 1, H = 1, D = 1, S = 1, pole = [0, 0], base = 1, zoom = 1, landBox = [0, 0, 1, 1], foreBox = [0, 0, 1, 1], fig = [];
-    let mw = null, land = null, fore = null, text = null, dead = false;
+    let IK = inks(ctx.palette), sheet = new Sheet(gl), sheetDirty = true, mw = null, land = null, fore = null, text = null, dead = false;
     const stars = new Map(); let list = [], anchors = [], focused = null, hovered = null, bucket = 1, first = true, now = 0, sawFrame = false;
     let turnExtra = 0, spin = 0, drag = null, ease = { hour: null, milky: null, long: null }, field = [];
 
@@ -314,7 +320,7 @@ export default {
         else { c.low = calmed(c.low, .5); c.sun = calmed(c.sun, .55); c.zen[0] = lerp(c.zen[0], lerp(.72, .56, d), plain); }
       }
       c.lamp = mixc(lch(.84, .13, 70), warm, .3);
-      col = { light: light ? 1 : 0, ink: rgb(ink), plain }; for (const k in c) col[k] = rgb(c[k]);
+      IK = inks(pal); sheetDirty = true; col = { light: light ? 1 : 0, ink: rgb(ink), ground: rgb(g), plain, loud: IK.loud }; for (const k in c) col[k] = rgb(c[k]);
       if (light) { col.rock = col.rock.map(v => v * .5); col.snow = col.snow.map(v => v * .72); }
       col.air = col.air.map(v => v * .085); col.types = ty.map(t => { const C = Math.hypot(t[1], t[2]), u = light ? [Math.min(t[0], .66), t[1], t[2]] : [Math.max(t[0], .74 - Math.min(.16, C * .55)), t[1] * 1.12, t[2] * 1.12]; return rgb(u); });
       col.line = ty.map(t => rgb(light ? mixc(t, ink, .25) : mixc([Math.max(t[0], .72), t[1], t[2]], ink, .35)));
@@ -370,13 +376,13 @@ export default {
         const seen = new Set(); let changed = false;
         for (const it of items) { seen.add(it.id); let s = stars.get(it.id); if (s && s.item.type === it.type && s.item.seed === it.seed) { s.item = it; continue; } s = Object.assign(place(it), { item: it, born: first || !sawFrame ? -1e9 : now + stars.size * 0, gone: 0 }); if (fig.length) [s.px, s.py] = home(s); stars.set(it.id, s); changed = true; }
         for (const id of [...stars.keys()]) if (!seen.has(id)) { stars.delete(id); changed = true; }
-        list = [...stars.values()].sort((a, b) => a.mag - b.mag); const n = list.length; bucket = n <= 12 ? 1.5 : n <= 60 ? 1.22 : n <= 250 ? 1 : n <= 900 ? .82 : .68;
+        list = [...stars.values()].sort((a, b) => a.mag - b.mag); const n = list.length, ages = list.map(s => s.item.age ?? 1).sort((a, b) => a - b), cut = Math.max(Math.min(.12, ages[Math.floor(n * .3)] ?? 0), ages[Math.min(2, n - 1)] ?? 0); for (const s of list) s.wet = (s.item.age ?? 1) <= cut; bucket = n <= 12 ? 1.5 : n <= 60 ? 1.22 : n <= 250 ? 1 : n <= 900 ? .82 : .68;
         if (focused && !stars.has(focused.id)) focused = null;
         if (changed && fig.length) join(false); first = false;
       },
       setOptions(o) { opt = { ...opt, ...o }; },
       setPalette(p) { pal = p; col = null; },
-      resize(w, h, dpr) { w = Math.max(1, w); h = Math.max(1, h); const d = clamp(dpr || 1, .5, 2) * Math.min(1, Math.sqrt(4.6e6 / (w * h * Math.min(dpr || 1, 2) ** 2))); if (w === W && h === H && d === D && land) return; W = w; H = h; D = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); relayout(); bake(); },
+      resize(w, h, dpr) { w = Math.max(1, w); h = Math.max(1, h); const d = clamp(dpr || 1, .5, 2) * Math.min(1, Math.sqrt(4.6e6 / (w * h * Math.min(dpr || 1, 2) ** 2))); if (w === W && h === H && d === D && land) return; W = w; H = h; D = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); relayout(); bake(); sheetDirty = true; },
       frame(t, dt, pointer) {
         if (dead || gl.isContextLost() || !land) return; now = t; const still = !(dt > 0); if (!sawFrame) { sawFrame = true; }
         const k = still ? 1 : 1 - Math.exp(-dt * 7), slow = still ? 1 : 1 - Math.exp(-dt * 2.6), calm = reduced ? 0 : 1;
@@ -393,13 +399,15 @@ export default {
         const hot = focused || hovered, hs = hot && stars.get(hot.id), hotType = hs ? hs.ty : -1;
 
         // lines
-        const L = [], light = col.light, lineA = { off: 0, touch: 0, soft: light ? .42 : .26, clear: light ? .8 : .62 }[opt.lines] ?? .26, wid = opt.lines === 'clear' ? 1.15 : .7;
+        const L = [], light = col.light, lineA = { off: 0, touch: 0, soft: light ? .62 : .46, clear: light ? .95 : .8 }[opt.lines] ?? .26, wid = opt.lines === 'clear' ? 1.3 : .85;
         anchors.forEach((ns, ty) => {
           if (!ns.count) return; if (ns.born === null || ns.born === undefined) ns.born = reduced ? -1e9 : t; ns.glow = lerp(ns.glow ?? 0, hotType === ty ? 1 : 0, k); ns.fade = lerp(ns.fade ?? 0, hotType >= 0 && hotType !== ty ? 1 : 0, k);
-          const E = FIGURES[ty].e; E.forEach(([a, b], i) => { const A = ns[a], Z = ns[b], since = Math.max(ns.born + ty * .12 + i * .16, A.since, Z.since), p = still || reduced ? 1 : clamp((t - since) / .75); if (p <= 0) return; const both = (A.s ? .5 : .2) + (Z.s ? .5 : .2), st = (Math.max(lineA, opt.lines === 'off' ? 0 : ns.glow * (light ? .85 : .7)) * lerp(.55, 1, both)) * (1 - .55 * ns.fade); if (st < .004) return; const e = p * p * (3 - 2 * p); L.push(A.px, A.py, Z.px, Z.py, ...col.line[ty], 1, e * 1.02, st, wid, 0); });
+          const E = FIGURES[ty].e; E.forEach(([a, b], i) => { const A = ns[a], Z = ns[b], since = Math.max(ns.born + ty * .12 + i * .16, A.since, Z.since), p = still || reduced ? 1 : clamp((t - since) / .75); if (p <= 0) return; const both = (A.s ? .5 : .2) + (Z.s ? .5 : .2), st = (Math.max(lineA, opt.lines === 'off' ? 0 : ns.glow * (light ? .85 : .7)) * lerp(.55, 1, both)) * (1 - .55 * ns.fade); if (st < .004) return; const e = p * p * (3 - 2 * p); L.push(A.px, A.py, Z.px, Z.py, ...mix3(col.ink, col.line[ty], .15 + .85 * (ns.glow || 0)), 1, e * 1.02, st, wid, 0); });
         });
         // memory stars, plus a faint placeholder at every empty corner
-        const V = [], add = (s, flare) => { const b = 1 - s.mag; V.push(s.px, s.py, lerp(.95, 1.95, Math.pow(b, 1.6)) * bucket * zoom * (1 + .28 * (1 - s.item.age)), s.tw, ...col.types[s.ty], s.alpha, s.lit, s.dim, 1, flare); };
+        const tone = s => s.wet ? col.loud : mix3(mix3(col.ink, col.types[s.ty], .22), col.types[s.ty], (anchors[s.ty]?.glow || 0));
+        const crowd = Math.min(W, H) < 480 ? lerp(1, Math.min(W, H) < 360 ? .42 : .7, clamp(list.length / 320)) : 1;
+        const V = [], add = (s, flare) => { const b = 1 - s.mag; V.push(s.px, s.py, lerp(1.25, 2.4, Math.pow(b, 1.6)) * (s.wet ? 1.12 : 1) * bucket * zoom * crowd * (1 + .28 * (1 - s.item.age)), s.tw, ...tone(s), s.alpha, s.lit, s.dim, 1, flare); };
         for (const s of list) {
           const on = hs === s ? 1 : 0; s.lit = lerp(s.lit, on, k); s.dim = lerp(s.dim, hotType >= 0 && s.ty !== hotType ? .5 : hotType >= 0 && !on ? .08 : 0, k); const a = still ? 99 : t - s.born, fall = reduced ? 0 : .42;
           s.alpha = (.62 + .38 * (1 - s.mag)) * (reduced ? smooth(0, .7, a) : smooth(fall - .05, fall + .12, a)); const flare = reduced || a > 3 ? 0 : a < fall ? 0 : Math.exp(-(a - fall) * 3.4);
@@ -415,28 +423,31 @@ export default {
         const common = p => { gl.useProgram(p.p); const u = p.u; gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform2f(u.uPole, pole[0] * D, pole[1] * D); gl.uniform2f(u.uRot, rot[0], rot[1]); gl.uniform1f(u.uS, S * D); gl.uniform1f(u.uT, t % 5000); gl.uniform1f(u.uDpr, D); gl.uniform1f(u.uHour, ease.hour); gl.uniform1f(u.uBase, base * D); gl.uniform1f(u.uLight, light); gl.uniform1f(u.uCalm, calm); gl.uniform3fv(u.uCool, col.cool); gl.uniform3fv(u.uWarm, col.warm); gl.uniform1i(u.uLand, 1); gl.uniform4fv(u.uLandBox, landBox); return u; };
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mw.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, fore); gl.activeTexture(gl.TEXTURE0);
         let u = common(P.sky); gl.uniform1i(u.uMW, 0); gl.uniform1f(u.uH, H * D); gl.uniform1f(u.uGrain, .012 + .03 * col.plain); gl.uniform1f(u.uMilky, ease.milky * lerp(.12, 1, smooth(.05, .8, ease.hour)) * (light ? .8 : 1.15));
-        for (const [n, v] of [['uZen', 'zen'], ['uMid', 'mid'], ['uLow', 'low'], ['uHor', 'hor'], ['uRose', 'rose'], ['uAir', 'air'], ['uRock', 'rock'], ['uSnow', 'snow'], ['uSun', 'sun']]) gl.uniform3fv(u[n], col[v]);
+        for (const [n, v] of [['uZen', 'zen'], ['uMid', 'mid'], ['uLow', 'low'], ['uHor', 'hor'], ['uRose', 'rose'], ['uAir', 'air'], ['uRock', 'rock'], ['uSnow', 'snow'], ['uSun', 'sun'], ['uGround', 'ground'], ['uInk', 'ink']]) gl.uniform3fv(u[n], col[v]);
         gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.uniform1f(common(P.field).uLong, ease.long * .6); gl.bindVertexArray(B.field.vao); gl.drawArrays(gl.POINTS, 0, B.field.n);
         if (ease.long > .01) {
           if (B.dust.of !== field || B.dust.col !== col) { const G = []; B.dust.of = field; B.dust.col = col; for (let i = 0; i < field.length; i += 4) { if (field[i + 2] > .72) continue; const w = field[i + 3], b = 1 - field[i + 2], m = mix3(col.cool, col.warm, (w * 13) % 1); G.push(field[i], field[i + 1], b, (.2 + .5 * b) * (light ? .5 : .6), ...m, .55 + .5 * w); } upload(B.dust, G, 8); }
-          const G = []; for (const s of list) G.push(s.px, s.py, 1.5 + (1 - s.mag) * 1.2, s.alpha * (1 - s.dim) * (light ? .8 : .85), ...col.types[s.ty], 1.35 + .5 * s.tw);
+          const G = []; for (const s of list) G.push(s.px, s.py, 1.5 + (1 - s.mag) * 1.2, s.alpha * (1 - s.dim) * (light ? .8 : .85), ...tone(s), 1.35 + .5 * s.tw);
           upload(B.trail, G, 8); gl.uniform1f(common(P.trail).uLong, ease.long); for (const b of [B.dust, B.trail]) { gl.bindVertexArray(b.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 44, b.n); }
         }
-        u = common(P.fore); gl.uniform1i(u.uFore, 2); gl.uniform4fv(u.uForeBox, foreBox); gl.uniform1f(u.uH, H * D); gl.uniform1f(u.uGrain, .012 + .03 * col.plain); for (const [n, v] of [['uMid', 'mid'], ['uHor', 'hor'], ['uNear', 'near'], ['uLamp', 'lamp']]) gl.uniform3fv(u[n], col[v]); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        u = common(P.fore); gl.uniform1i(u.uFore, 2); gl.uniform4fv(u.uForeBox, foreBox); gl.uniform1f(u.uH, H * D); gl.uniform1f(u.uGrain, .012 + .03 * col.plain); for (const [n, v] of [['uMid', 'mid'], ['uHor', 'hor'], ['uNear', 'near'], ['uLamp', 'lamp'], ['uInk', 'ink']]) gl.uniform3fv(u[n], col[v]); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (L.length) { upload(B.line, L, 12); common(P.line); gl.bindVertexArray(B.line.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, B.line.n); }
         if (V.length) { upload(B.star, V, 12); u = common(P.star); gl.uniform3fv(u.uInk, col.ink); gl.bindVertexArray(B.star.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, B.star.n); }
         if (N.length) { upload(B.text, N, 12); gl.useProgram(P.text.p); gl.uniform2f(P.text.u.uRes, canvas.width, canvas.height); gl.uniform1i(P.text.u.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, text.tex); gl.bindVertexArray(B.text.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, B.text.n); }
         gl.bindVertexArray(null);
+        if (sheetDirty) { sheet.paint({ w: W, h: H, dpr: D, C: IK, seed: 13, lines: ['Exposed all night from a hill with no signal. The dot is a memory, the line is a guess. If you can see two people under the tree, they said they would be home by eleven.'] }); sheetDirty = false; }
+        const hp = hs ? at(hs, rot) : null; sheet.draw(W, H, D, IK, light ? .35 : .4, hp ? [hp[0], hp[1], hs.lit * .7, 30] : null, 7);
       },
       hit(x, y) {
+        if (drag?.on) return null;
         const a = world.ang || 0, rot = [Math.cos(a), Math.sin(a)]; let best = null, bd = 1;
         for (const s of list) { const [sx, sy] = at(s, rot); if (sy > base) continue; const d = Math.hypot(sx - x, sy - y) / (26 + 6 * (1 - s.mag)); if (d < bd) { bd = d; best = s; } }
         return best ? best.item : null;
       },
       focus(item) { focused = item && stars.has(item.id) ? item : null; if (focused) spin = 0; },
-      destroy() { dead = true; mw?.free(); land?.free(); gl.deleteTexture(fore); if (text) gl.deleteTexture(text.tex); for (const b of Object.values(B)) { gl.deleteBuffer(b.buf); gl.deleteVertexArray(b.vao); } gl.deleteVertexArray(empty); for (const p of Object.values(P)) gl.deleteProgram(p.p); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+      destroy() { if (dead) return; dead = true; gl.deleteTexture(sheet.tex); gl.deleteProgram(sheet.P.p); mw?.free(); land?.free(); gl.deleteTexture(fore); if (text) gl.deleteTexture(text.tex); for (const b of Object.values(B)) { gl.deleteBuffer(b.buf); gl.deleteVertexArray(b.vao); } gl.deleteVertexArray(empty); for (const p of Object.values(P)) gl.deleteProgram(p.p); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
       ang: 0,
     };
     const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="home-token" content="{{TOKEN}}">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Yaad</title>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="mount">
+  <main id="print">
+    <div id="stage" tabindex="0" role="group" aria-roledescription="picture of your memory" aria-label="Your memory"></div>
+    <div id="caption" hidden></div>
+    <div id="note"></div>
+    <section id="over" hidden></section>
+    <aside id="sheet" role="dialog" aria-labelledby="sheet-title" hidden></aside>
+    <i class="crop a" aria-hidden="true"></i><i class="crop b" aria-hidden="true"></i><i class="crop c" aria-hidden="true"></i><i class="crop d" aria-hidden="true"></i>
+  </main>
+  <footer id="edge">
+    <p id="mark"><b>Yaad</b><span lang="ur" dir="rtl">یاد</span></p>
+    <p id="legal"></p>
+    <nav id="nav" aria-label="Yaad"></nav>
+  </footer>
+</div>
+<div id="setup" hidden></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<noscript>Yaad needs JavaScript.</noscript>
+</body>
+</html>

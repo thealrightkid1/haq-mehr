@@ -39,7 +39,7 @@ function makeFake() {
   const ready = import('./dev-data.js').then(m => {
     D = m; name = first ? '' : m.NAME; setup = structuredClone(m.SETUP); widgets = structuredClone(m.WIDGETS);
     if (!first) { memories = m.makeItems(q.has('n') ? +q.get('n') : undefined); boards = q.get('boards') === '0' ? [] : structuredClone(m.BOARDS); sources = structuredClone(m.SOURCES); }
-    else { setup.firstRun = true; setup.clients.forEach(c => { c.connected = false; }); setup.skills.forEach(s => { s.installed = false; }); setup.login = false; }
+    else { setup.firstRun = true; setup.clients.forEach(c => { c.connected = false; }); setup.saving = { on: false, available: true }; setup.skills.forEach(s => { s.installed = false; }); setup.login = false; }
     if (q.get('platform')) setup.platform = q.get('platform');
     try { settings = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { settings = {}; }
     if (first) settings = {};
@@ -66,6 +66,7 @@ function makeFake() {
       if (what === 'name') name = b.name;
       if (what === 'connect') { const c = setup.clients.find(x => x.id === b.client); c.connected = b.on; }
       if (what === 'skills') setup.skills.forEach(s => { s.installed = b.on; });
+      if (what === 'saving') setup.saving = { on: b.on };
       if (what === 'bypass') setup.bypass = { on: b.on, previous: 'default' };
       if (what === 'done') { setup.firstRun = false; first = false; memories = D.makeItems(26); }
       return setup;

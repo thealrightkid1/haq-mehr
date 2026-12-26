@@ -68,7 +68,7 @@ class Wall {
       blocks.push({ id: b.board, name: b.board, list });
     }
     if (this.opt.notes && this.items.length) {
-      const list = [...this.items].sort((a, c) => a.created < c.created ? -1 : 1).map(it => { const p = add(it.id); if (p.item?.text !== it.text || p.item?.type !== it.type) { this.thumbs.delete(p.id); this.bigs.delete(p.id); p.ar = noteShape(it); } p.item = p.ref = it; p.block = NOTES; p.when = +new Date(it.created) || 0; p.lch = hexLch(this.pal.types[it.type] || this.pal.ink); return p; });
+      const list = [...this.items].sort((a, c) => a.created < c.created ? -1 : 1).map(it => { const p = add(it.id); if (p.item?.text !== it.text || p.item?.type !== it.type) { this.thumbs.delete(p.id); this.bigs.delete(p.id); p.ar = noteShape(it, this.family()); } p.item = p.ref = it; p.block = NOTES; p.when = +new Date(it.created) || 0; p.lch = hexLch(this.pal.types[it.type] || this.pal.ink); return p; });
       blocks.push({ id: NOTES, name: 'What it knows', list });
     }
     for (const [id, p] of this.prints) if (!keep.has(id)) { this.prints.delete(id); this.thumbs.delete(id); this.bigs.delete(id); if (this.focused === p) this.focused = null; if (this.hover === p) this.hover = null; }
@@ -189,20 +189,20 @@ class Wall {
   labels(g, piles) {
     const c = this.cam, X = x => (x - c.x) * c.z + this.W / 2, Y = y => (y - c.y) * c.z + this.H / 2, F = this.family(); g.textBaseline = 'alphabetic';
     if (this.coil) { // while travelling, say when we are
-      if (this.dateA > .02 && !this.veil) { let best = null; for (const p of this.strip) if (!best || Math.abs(p.th - this.phi) < Math.abs(best.th - this.phi)) best = p; if (best?.when) { const s = new Date(best.when).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), x = this.W / 2, y = this.H - (this.W < 700 ? 92 : 40); g.font = `500 15px ${F}`; g.textAlign = 'center'; const w = g.measureText(s).width + 32; g.globalAlpha = this.dateA; g.fillStyle = mix(this.pal.ground, '#FFFFFF', isDark(this.pal.ground) ? .1 : .8); g.beginPath(); g.roundRect(x - w / 2, y - 23, w, 36, 18); g.fill(); g.fillStyle = this.pal.ink; g.fillText(s, x, y); g.globalAlpha = 1; } }
+      if (this.dateA > .02 && !this.veil) { let best = null; for (const p of this.strip) if (!best || Math.abs(p.th - this.phi) < Math.abs(best.th - this.phi)) best = p; if (best?.when) { const s = new Date(best.when).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), x = this.W / 2, y = this.H - (this.W < 700 ? 92 : 40); g.font = `500 15px ${F}`; g.textAlign = 'center'; const w = g.measureText(s).width + 32; g.globalAlpha = this.dateA; g.fillStyle = mix(this.pal.ground, '#FFFFFF', isDark(this.pal.ground) ? .1 : .8); g.beginPath(); g.rect(x - w / 2, y - 23, w, 36); g.fill(); g.fillStyle = this.pal.ink; g.fillText(s, x, y); g.globalAlpha = 1; } }
       return;
     }
     for (const b of this.blocks) { const l = b.label; if (!l) continue; const x = X(l.x), y = Y(l.y); if (x < -900 || x > this.W + 50 || y < -40 || y > this.H + 60) continue;
       const k = b.list.length ? clamp((this.t - (b.list[0].t0 || 0)) / .8) : 1; g.globalAlpha = k; g.fillStyle = this.pal.ink;
       if (piles) { const s = clamp(15 * c.z + 2, 13, 17); g.textAlign = 'center'; g.font = `500 ${s}px ${F}`; g.fillText(fitText(g, b.name, CW * 1.35 * c.z), x, y + 10); g.globalAlpha = k * .62; g.font = `400 ${s - 1}px ${F}`; g.fillText(String(b.list.length), x, y + 10 + s * 1.35); }
-      else { const s = clamp(34 * c.z, 14, 40); g.textAlign = 'left'; g.font = `500 ${s}px ${F}`; g.fillText(b.name, x, y); const w = g.measureText(b.name).width; g.globalAlpha = k * .55; g.fillText(String(b.list.length), x + w + s * .45, y); }
+      else { const s = clamp(34 * c.z, 14, 40); g.textAlign = 'left'; g.font = `900 ${s}px ${F}`; g.fillText(b.name, x, y); const w = g.measureText(b.name).width; g.globalAlpha = k * .55; g.fillText(String(b.list.length), x + w + s * .45, y); }
     }
     g.globalAlpha = 1;
   }
   backPill(g) {
     if (this.opt.layout !== 'piles' || !this.open) { this.backBox = null; return; }
     const F = this.family(), text = 'All boards', x = this.W < 700 ? 14 : 24, y = 58; g.font = `500 14px ${F}`; g.textAlign = 'left'; const w = g.measureText(text).width + 50; this.backBox = { x, y, w, h: 38 };
-    const G = this.pal.ground, d = isDark(G); g.fillStyle = mix(G, '#FFFFFF', d ? (this.overBack ? .16 : .1) : (this.overBack ? 1 : .8)); g.beginPath(); g.roundRect(x, y, w, 38, 19); g.fill(); g.strokeStyle = this.pal.ink; g.fillStyle = this.pal.ink; g.lineWidth = 1.6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + 20, y + 14); g.lineTo(x + 15, y + 19); g.lineTo(x + 20, y + 24); g.stroke(); g.textBaseline = 'middle'; g.fillText(text, x + 32, y + 19.5); g.textBaseline = 'alphabetic';
+    const G = this.pal.ground, d = isDark(G); g.fillStyle = mix(G, '#FFFFFF', d ? (this.overBack ? .16 : .1) : (this.overBack ? 1 : .8)); g.beginPath(); g.rect(x, y, w, 38); g.fill(); g.strokeStyle = this.pal.ink; g.fillStyle = this.pal.ink; g.lineWidth = 1.6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + 20, y + 14); g.lineTo(x + 15, y + 19); g.lineTo(x + 20, y + 24); g.stroke(); g.textBaseline = 'middle'; g.fillText(text, x + 32, y + 19.5); g.textBaseline = 'alphabetic';
   }
   family() { if (!this.font || this.stamp % 60 === 0) this.font = getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'system-ui, sans-serif'; return this.font; }
 
@@ -268,15 +268,15 @@ function makeShadow() {
 }
 async function drawPin(pin, ar, px) {
   if (!pin.src) throw 0; const im = new Image(); im.src = pin.src; await im.decode();
-  const iw = im.naturalWidth || pin.w, ih = im.naturalHeight || pin.h, w = Math.min(px, Math.max(256, iw)), h = Math.round(w / ar), c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.beginPath(); g.roundRect(0, 0, w, h, w * .014); g.clip(); g.imageSmoothingQuality = 'high';
+  const iw = im.naturalWidth || pin.w, ih = im.naturalHeight || pin.h, w = Math.min(px, Math.max(256, iw)), h = Math.round(w / ar), c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
   const s = Math.max(w / iw, h / ih); g.drawImage(im, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s); return c.transferToImageBitmap();
 }
-let ruler; const TITLE = 25, BODY = 13.5, PAD = 20, NW = 256;
+let ruler; const TITLE = 24, BODY = 13.5, PAD = 20, NW = 256;
 function wrap(g, text, w) { const out = []; let l = ''; for (const word of text.split(/\s+/)) { const n = l ? l + ' ' + word : word; if (l && g.measureText(n).width > w) { out.push(l); l = word; } else l = n; } if (l) out.push(l); return out; }
-function noteLines(g, it, F) { g.font = `600 ${TITLE}px ${F}`; const t = wrap(g, it.title || '', NW - PAD * 2).slice(0, 5); g.font = `400 ${BODY}px ${F}`; const all = wrap(g, it.text || '', NW - PAD * 2), b = all.slice(0, 9); if (all.length > 9) b[8] = b[8].replace(/\W*\w*$/, '') + '…'; return { t, b }; }
-function noteShape(it) { ruler ||= document.createElement('canvas').getContext('2d'); const { t, b } = noteLines(ruler, it, 'system-ui, sans-serif'); return NW / Math.max(150, PAD * 2 + t.length * TITLE * 1.12 + 26 + b.length * BODY * 1.42); }
+function noteLines(g, it, F) { g.font = `850 ${TITLE}px ${F}`; const t = wrap(g, it.title || '', NW - PAD * 2).slice(0, 5); g.font = `400 ${BODY}px ${F}`; const all = wrap(g, it.text || '', NW - PAD * 2), b = all.slice(0, 9); if (all.length > 9) b[8] = b[8].replace(/\W*\w*$/, '') + '…'; return { t, b }; }
+function noteShape(it, F) { ruler ||= document.createElement('canvas').getContext('2d'); const { t, b } = noteLines(ruler, it, F); return NW / Math.max(150, PAD * 2 + t.length * TITLE * 1.12 + 26 + b.length * BODY * 1.42); }
 function drawNote(it, ar, px, pal, F) {
   const s = px / NW, H = NW / ar, c = new OffscreenCanvas(px, Math.round(H * s)), g = c.getContext('2d'), bg = pal.types[it.type] || '#B9B4AA', dk = isDark(pal.ground), dark = dk ? pal.ground : pal.ink, light = dk ? pal.ink : '#FFFFFF', ink = contrast(dark, bg) > contrast(light, bg) ? dark : light;
-  g.scale(s, s); g.beginPath(); g.roundRect(0, 0, NW, H, 4); g.clip(); g.fillStyle = bg; g.fillRect(0, 0, NW, H); g.fillStyle = ink; g.textBaseline = 'alphabetic'; const { t, b } = noteLines(g, it, F);
-  g.font = `600 ${TITLE}px ${F}`; g.letterSpacing = '-0.4px'; t.forEach((l, i) => g.fillText(l, PAD, PAD + TITLE * .8 + i * TITLE * 1.12)); g.letterSpacing = '0px'; g.font = `400 ${BODY}px ${F}`; const y = H - PAD - (b.length - 1) * BODY * 1.42; b.forEach((l, i) => g.fillText(l, PAD, y + i * BODY * 1.42 - 2)); return c.transferToImageBitmap();
+  g.scale(s, s); g.fillStyle = bg; g.fillRect(0, 0, NW, H); g.fillStyle = ink; g.textBaseline = 'alphabetic'; const { t, b } = noteLines(g, it, F);
+  g.font = `850 ${TITLE}px ${F}`; g.letterSpacing = '-1px'; t.forEach((l, i) => g.fillText(l, PAD, PAD + TITLE * .8 + i * TITLE * 1.12)); g.letterSpacing = '0px'; g.font = `400 ${BODY}px ${F}`; const y = H - PAD - (b.length - 1) * BODY * 1.42; b.forEach((l, i) => g.fillText(l, PAD, y + i * BODY * 1.42 - 2)); return c.transferToImageBitmap();
 }

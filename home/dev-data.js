@@ -181,7 +181,7 @@ export const SETUP = {
   skills: [
     { id: 'design-rules', name: 'Design rules', installed: true }, { id: 'visuals', name: 'Visuals and motion', installed: true }, { id: 'plain-words', name: 'Plain words', installed: true },
   ],
-  login: true, shortcut: 'Alt+Space',
+  saving: { on: false, available: true }, login: true, shortcut: 'CommandOrControl+Shift+Y',
 };
 const S = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']];
 export const WIDGETS = [
