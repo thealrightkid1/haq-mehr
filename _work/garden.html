@@ -1,7 +1,0 @@
-<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#0d0b0c;height:100%}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
-import {Garden} from '/haq-mehr/docs/grow.js'; import {garden,SKY,NIGHT,DARK,mixLook} from '/haq-mehr/docs/scene.js';
-const q=new URLSearchParams(location.search); const G=window.G=new Garden(document.getElementById('c'),{maxDpr:1,code:Garden.toString()});
-G.setSky(SKY); G.day=+(q.get('d')||1); G.look=mixLook(DARK,NIGHT,G.day); G.eye=[0,-.16,5.2]; G.aim=[0,.1,0]; G.fov=.4; G.lightBox=2.6; G.horizon=.5; G.paint=1; G.shadowEvery=3; G.print=+(q.get('p')||0);
-const t=performance.now(); const g=garden(G.aspect,{full:+(q.get('full')||1)}); const n={}; for(const k in g){ n[k]=[g[k].fine.length/40,g[k].mid.length/40,g[k].low.length/40]; const B=G.plantBed(g[k],k==='near'?{mesh:{fine:G.mesh(13,10)}}:{}); B.name=k; B.flat=g[k].flat; B.shadow=!['grass','far','wild'].includes(k); } window.n=n; n.build=performance.now()-t;
-G.draw(3); window.cost=(n=20)=>{const gl=G.gl,px=new Uint8Array(4);G.draw(2);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t=performance.now();for(let i=0;i<n;i++)G.draw(2+i/60);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return (performance.now()-t)/n};
-</script>

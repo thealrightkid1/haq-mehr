@@ -1,5 +1,0 @@
-<!doctype html><meta charset=utf-8><body style="margin:0;background:#8a8070;display:flex;flex-wrap:wrap"><script type=module>
-const s=await(await fetch('/haq-mehr/home/worlds/sky.js?'+Math.random())).text();const url=URL.createObjectURL(new Blob([s+'\nexport{foreground}'],{type:'text/javascript'}));const m=await import(url);
-const q=new URLSearchParams(location.search),a=+(q.get('a')||1),W=+(q.get('W')||1440),H=+(q.get('H')||900);
-for(let i=a;i<a+12;i++){const c=m.foreground(W,Math.round(H*.52),1,H,7,i);const d=document.createElement('canvas');d.width=356;d.height=296;const x=d.getContext('2d');x.drawImage(c,0,0,Math.min(W,560),466,0,0,356*Math.min(W,560)/560,296);x.fillText(i,8,14);document.body.append(d)}window.ready=true;
-</script>

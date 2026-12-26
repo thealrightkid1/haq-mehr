@@ -1,9 +1,0 @@
-<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#0d0b0c;height:100%}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
-import {Bed,plant,TAU} from '/haq-mehr/docs/flora.js'; import {Garden} from '/haq-mehr/docs/grow.js';
-const q=new URLSearchParams(location.search), one=q.get('s'); const G=window.G=new Garden(document.getElementById('c'),{maxDpr:1,code:Garden.toString()});
-const bed=new Bed(3); const list=one?[one]:['gulab','genda','nargis','motia','surajmukhi','lala'];
-list.forEach((s,i)=>{ const a=G.aspect; if(one) plant(bed,{species:s,x:0,y:-1.05,h:+(q.get('h')||1.25),size:+(q.get('z')||.62),seed:+(q.get('seed')||4),lean:0,yaw:.1,tilt:+(q.get('tilt')||.45)}); else {const x=((i%3)+.5)/3*2*a-a, y=i<3?.02:-1.0; plant(bed,{species:s,x,y,h:.6,size:.34,seed:4+i});}});
-const B=window.B=G.plantBed(bed); B.reveal=+(q.get('r')||1); B.bloom=+(q.get('b')||1); window.info={petals:bed.count};
-if(q.get('px')) G.ptr=[+q.get('px'),+q.get('py'),1,0];
-G.draw(2); window.cost=(n=20)=>{const gl=G.gl,px=new Uint8Array(4);G.draw(2);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t=performance.now();for(let i=0;i<n;i++)G.draw(2+i/60);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return (performance.now()-t)/n};
-</script>

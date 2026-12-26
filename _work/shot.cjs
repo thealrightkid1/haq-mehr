@@ -1,7 +1,0 @@
-// node _work/shot.cjs '[{"url":"/dev/garden.html","s":[1440,900],"out":"/tmp/x.png","js":"expr run before the shot","wait":500,"ready":"window.ready===true"}]'
-const {chromium}=require('playwright');const fs=require('fs');
-(async()=>{const jobs=JSON.parse(process.argv[2].trim()[0]==='['?process.argv[2]:fs.readFileSync(process.argv[2],'utf8'));
-const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--hide-scrollbars']});
-for(const j of jobs){const[w,h]=j.s||[1440,900];const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:j.dpr||1,hasTouch:!!j.touch,isMobile:!!j.touch,reducedMotion:j.reduced?'reduce':'no-preference',ignoreHTTPSErrors:false});const p=await c.newPage();const L=[];p.on('pageerror',e=>L.push('EXC '+e.message));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))L.push(m.type()+' '+m.text())});
-let extra='';try{await p.goto('http://localhost:8791'+j.url,{waitUntil:'load',timeout:60000});if(j.ready)await p.waitForFunction(j.ready,null,{timeout:j.timeout||60000});if(j.js)extra=JSON.stringify(await p.evaluate(j.js));await p.waitForTimeout(j.wait??200);if(j.out)await p.screenshot({path:j.out,timeout:120000})}catch(e){L.push('FAIL '+e.message)}
-console.log(j.out||j.url,extra,L.slice(0,8).join('\n').slice(0,2000));await c.close()}await b.close()})();
