@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-widget="palette"><head><meta charset="utf-8"><meta name="home-token" content=""><title>Palette</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#strips{position:absolute;inset:0;list-style:none;padding:0}
+#strips li{position:absolute;transition:transform .16s}
+#strips li:hover,#strips li:focus-within{transform:var(--lift);z-index:3}
+#strips canvas{position:absolute;left:0;top:0;width:100%;height:100%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4)) drop-shadow(1px 4px 5px rgba(0,0,0,.24));pointer-events:none}
+#strips button{position:absolute;inset:0;width:100%;height:100%;display:block;font-weight:900;letter-spacing:-.02em;line-height:1}
+#strips button:focus-visible{outline-offset:-9px;outline-color:currentColor;box-shadow:none}
+#strips span{position:absolute;white-space:nowrap}
+#strips small{position:absolute;font:500 9.5px/1.45 var(--sans);font-stretch:125%;letter-spacing:0;white-space:pre-line;text-align:right}
+[data-size=s] #strips span{left:15px;top:50%;transform:translateY(-50%);font-size:19px}[data-size=s] small{display:none}
+[data-size=m] #strips span{left:50%;bottom:20px;font-size:23px;transform-origin:0 50%;transform:rotate(-90deg)}[data-size=m] small{display:none}
+[data-size=l] #strips span{left:24px;top:50%;transform:translateY(-50%);font-size:46px}[data-size=l] small{right:24px;top:50%;transform:translateY(-50%)}
+#none{position:absolute;left:12%;right:12%;top:50%;transform:translateY(-50%);z-index:4;color:var(--black);font-weight:800;pointer-events:none;overflow:hidden;max-height:72%}
+</style></head>
+<body><main class="object" data-hollow><ul id="strips"></ul><p id="none" hidden></p><div class="sr" role="status"></div></main>
+<script type="module" src="palette.js"></script></body></html>

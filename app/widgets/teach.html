@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-widget="teach"><head><meta charset="utf-8"><meta name="home-token" content=""><title>Teach</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#stub{position:absolute;left:0;top:0;bottom:0;width:var(--s);color:var(--bone);overflow:hidden;pointer-events:none}
+#stub div{position:absolute;left:50%;top:50%;width:var(--h);transform:translate(-50%,-50%) rotate(-90deg);font-weight:900;letter-spacing:-.04em;line-height:.8;text-align:center;white-space:nowrap}
+#stub span{display:block;color:transparent;-webkit-text-stroke:1.1px var(--bone)}#stub span.on{color:var(--red);-webkit-text-stroke:0}
+form{position:absolute;left:calc(var(--s) + 18px);right:18px;top:20px;bottom:15px;display:flex;flex-direction:column;gap:9px}
+#main{flex:1;min-height:0;display:flex;gap:14px}
+textarea{flex:1;min-width:0;height:100%;resize:none;border:0;background:none;padding:0;font-weight:700;font-size:21px;line-height:1.24;letter-spacing:-.015em;caret-color:var(--red);user-select:text;-webkit-user-select:text;scrollbar-width:thin}
+textarea:focus-visible{outline:0;box-shadow:none}
+textarea::placeholder{color:#77746a;opacity:1}
+#pics{display:flex;gap:6px;align-self:flex-start}
+#pics button{position:relative;border:1px solid var(--black);padding:4px;background:var(--black)}#pics canvas{height:var(--ph);width:auto}
+#pics button::after{content:'Remove';position:absolute;inset:auto 4px 4px;background:var(--black);color:var(--bone);font-weight:700;font-size:10px;padding:3px;text-align:center;opacity:0}#pics button:is(:hover,:focus-visible)::after{opacity:1}
+footer{display:flex;align-items:center;gap:12px;border-top:1.5px solid var(--black);padding-top:10px;font-size:11px}
+#where{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+select{appearance:none;background:none;border:0;border-bottom:1px solid;font-weight:700;padding:3px 14px 2px 0;max-width:150px;text-overflow:ellipsis;background:linear-gradient(45deg,transparent 50%,var(--black) 50%) right 3px center/5px 5px no-repeat}
+select option{background:#fff;color:#000}
+#msg{flex:1;min-width:0;color:#a3130f;font-weight:700;line-height:1.2;max-height:2.4em;overflow:hidden}
+#keep{background:var(--red);color:var(--black);font-weight:900;font-size:15px;letter-spacing:-.02em;padding:8px 14px 9px;white-space:nowrap}
+#keep:disabled{background:none;box-shadow:inset 0 0 0 1px #0b0b0a66;color:#0b0b0a99}
+#keep:not(:disabled):hover{background:var(--black);color:var(--bone)}
+#stamp{position:absolute;z-index:5;left:54%;top:40%;width:210px;height:92px;margin:-46px 0 0 -105px;pointer-events:none;opacity:0;transform:rotate(-11deg) scale(1.35)}
+.kept #stamp{opacity:.93;transform:rotate(-11deg);transition:transform .11s cubic-bezier(.3,0,.9,.4),opacity .05s}
+#drop{position:absolute;inset:0;z-index:6;display:none;place-content:center;text-align:center;color:var(--bone);font-weight:900;font-size:calc(var(--h)*.24);letter-spacing:-.04em;line-height:.9;pointer-events:none}
+.over #drop{display:grid}.over :is(form,#stub){opacity:0}
+[data-size=s] :is(#hint){display:none}[data-size=s] textarea{font-size:16px}[data-size=s] form{top:16px;bottom:12px;gap:7px}[data-size=s] #keep{font-size:13px;padding:6px 10px 7px}[data-size=s] footer{padding-top:8px;gap:8px}
+[data-size=l] textarea{font-size:26px}
+</style></head>
+<body><main class="object"><canvas class="paper"></canvas>
+<div id="stub" class="worn" aria-hidden="true"><div></div></div>
+<form><div id="main"><textarea data-still aria-label="Something to remember" spellcheck="true" maxlength="8000"></textarea><div id="pics"></div></div>
+<footer><label id="where"><span id="hint">File under</span><select aria-label="File under"></select></label><span id="msg" role="alert"></span><button id="keep" disabled>Keep it</button></footer></form>
+<canvas id="stamp" aria-hidden="true"></canvas><div id="drop" aria-hidden="true">Drop it</div><div class="sr" role="status"></div></main>
+<script type="module" src="teach.js"></script></body></html>

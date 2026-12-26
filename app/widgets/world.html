@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" data-widget="world"><head><meta charset="utf-8"><meta name="home-token" content=""><title>World</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#frame{position:absolute;left:var(--fx);top:var(--fy);width:var(--fw);height:var(--fh);overflow:hidden;border-radius:2px;background:var(--black)}
+#frame canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#grain{pointer-events:none;mix-blend-mode:normal}
+#frame:focus-visible{outline-color:var(--acid)}
+#cap{position:absolute;left:0;right:0;bottom:0;background:var(--black);color:var(--bone);border-top:1px solid var(--bone);padding:6px 8px 7px;font-weight:700;font-size:11px;line-height:1.25;pointer-events:none;overflow:hidden;max-height:60%}
+#cap small{display:block;font:500 9.5px/1.3 var(--sans);font-stretch:125%;color:#b5b1a6;margin-top:2px}
+#none{position:absolute;left:9%;right:9%;bottom:8%;color:var(--bone);font-weight:800;font-size:calc(var(--fw)*.058);line-height:1.16;pointer-events:none}
+[data-size=l] #none{right:45%;font-size:21px}[data-size=s] #none{font-size:11.5px}
+.tab{right:34px}
+</style></head>
+<body><main class="object"><canvas class="paper"></canvas><div id="frame" tabindex="0" role="button"><canvas id="grain" style="z-index:2"></canvas><p id="none" style="z-index:3" hidden></p><div id="cap" style="z-index:3" hidden></div></div></main>
+<script type="module" src="world.js"></script></body></html>

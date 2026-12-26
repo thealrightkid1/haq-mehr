@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-widget="learned"><head><meta charset="utf-8"><meta name="home-token" content=""><title>Learned</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#slip{position:absolute;left:0;right:0;top:0;width:100%;height:var(--sh);display:block}
+#slip .paper{height:100%}
+#in{position:absolute;inset:26px 20px 24px;display:flex;flex-direction:column}
+h1{font-weight:900;font-size:calc((var(--w) - 40px)*.2205);line-height:.8;letter-spacing:-.045em;white-space:nowrap;margin-left:-.05em}
+#sub{display:flex;justify-content:space-between;font:400 9px/1.3 var(--mono);margin:12px 0 9px}
+ul{list-style:none;padding:0;flex:1;min-height:0;overflow:hidden;border-top:1.5px solid}
+li{border-bottom:1px dashed #0b0b0a80}
+li button{display:grid;grid-template-columns:1fr auto;gap:1px 10px;width:100%;padding:7px 0 6px;font-weight:700;font-size:12px;line-height:1.2}
+li b{font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;padding-bottom:1px}
+li i{font:400 8.5px/1.7 var(--mono);white-space:nowrap}
+li small{font:500 9.5px/1.3 var(--sans);font-stretch:125%;color:#4b4942}
+li button:hover b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:2px}
+#sum{display:flex;justify-content:space-between;align-items:baseline;font-weight:900;font-size:15px;letter-spacing:-.02em;padding:7px 0 0}
+#more{font:500 9.5px/1.4 var(--sans);font-stretch:125%;margin-top:3px}
+#bars{height:26px;margin-top:11px;width:100%}
+#count{font-weight:900;letter-spacing:-.06em;line-height:.8;font-size:92px;margin:6px 0 0 -.04em;display:none}
+#none{font-weight:700;font-size:13px;line-height:1.28;padding:10px 0}
+[data-size=s] #count{display:block}[data-size=s] :is(ul,#bars,#sum){display:none}[data-size=s] h1{font-size:22px;letter-spacing:-.03em}[data-size=s] #sub{margin:7px 0 0}[data-size=s] #more{margin-top:auto;font-size:10.5px;line-height:1.25;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+[data-size=l] li button{font-size:13.5px;padding:9px 0 8px}[data-size=l] li small{font-size:10.5px}[data-size=l] li small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tab{right:16px;top:-10px}
+</style></head>
+<body><main class="object" data-hollow><div id="slip"><canvas class="paper"></canvas><section id="in" class="worn" aria-label="What it learned">
+<h1>Learned</h1><div id="sub"><span></span><span></span></div><div id="count" aria-hidden="true"></div><ul></ul><div id="sum"><span>Total</span><span></span></div><p id="more"></p><canvas id="bars" aria-hidden="true"></canvas></section></div></main>
+<script type="module" src="learned.js"></script></body></html>

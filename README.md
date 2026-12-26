@@ -44,7 +44,7 @@ Small things for your desktop. Open the ones you want and close the rest.
 
 | Widget | What it does |
 |---|---|
-| garden | your memories, growing. Swap it for a night sky, mehndi, a reef, a city, a brain or a wall of pins |
+| world | your memories as a spiral that keeps moving. Swap it for a garden, a night sky, mehndi, a reef, a city, a brain or a wall of pins |
 | teach | type something or drop an image on it, with one shortcut from anywhere |
 | pin | one pin from your boards |
 | palette | five colours from a board, click to copy |

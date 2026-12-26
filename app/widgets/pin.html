@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-widget="pin"><head><meta charset="utf-8"><meta name="home-token" content=""><title>Pin</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#mount{position:absolute;left:var(--x);top:var(--y);width:var(--mw);height:var(--mh);display:block}
+#mount .paper,#shot{width:100%;height:100%}
+#shot{position:absolute;inset:0;transition:filter .5s,opacity .25s}
+#shot.fresh{filter:invert(1) contrast(1.3) grayscale(1)}
+#cap{position:absolute;left:var(--p);right:var(--p);bottom:0;height:var(--c);display:flex;align-items:center;gap:8px;color:var(--bone);font:500 9.5px/1.25 var(--sans);font-stretch:125%;pointer-events:none}
+#cap b{font-weight:500;flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#cap i{font:400 8.5px/1 var(--mono);color:var(--grey);font-style:normal;white-space:nowrap}
+#site{pointer-events:auto;border-bottom:1px solid;font-weight:700}
+#none{position:absolute;inset:12% 11% 14%;color:var(--bone);pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+#none strong{font-weight:900;font-size:calc(var(--mw)*.128);line-height:.9;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.2px var(--bone)}
+#none strong span{display:block;color:var(--bone);-webkit-text-stroke:0}
+#none p{font-size:max(10.5px,calc(var(--mw)*.036));line-height:1.35}
+.over #mount{filter:invert(1)}
+#say{position:absolute;left:10%;right:10%;top:40%;text-align:center;font:900 calc(var(--mw)*.09)/1 var(--sans);font-stretch:125%;color:var(--bone);background:var(--black);padding:.3em;pointer-events:none}
+.tab{right:calc(var(--x) + 10px);top:calc(var(--y) - 15px)}
+</style></head>
+<body><main class="object" data-hollow><button id="mount" type="button"><canvas class="paper"></canvas><canvas id="shot"></canvas>
+<span id="none" class="worn" hidden><strong></strong><p></p></span></button>
+<div id="cap" style="left:calc(var(--x) + var(--p));right:calc(var(--x) + var(--p));bottom:var(--y)"><b dir="auto"></b><button id="site" type="button" hidden>Open</button><i></i></div>
+<div id="say" role="status" hidden></div></main>
+<script type="module" src="pin.js"></script></body></html>

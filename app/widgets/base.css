@@ -1,37 +1,32 @@
-/* base.css: one lamp, top left. Every widget is an object lying under it. */
-@font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url(fonts/InstrumentSans-Regular.woff2) format('woff2'); }
-@font-face { font-family: 'Instrument Sans'; font-weight: 500; src: url(fonts/InstrumentSans-Medium.woff2) format('woff2'); }
-@font-face { font-family: 'Instrument Sans'; font-weight: 600; src: url(fonts/InstrumentSans-SemiBold.woff2) format('woff2'); }
-
-:root {
-  --sheet: #FBFAF8; --ink: #22201E; --soft: #6B6661; --edge: rgba(255,255,255,.9); --under: rgba(40,28,20,.14);
-  --font: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'Noto Nastaliq Urdu', 'Geeza Pro', sans-serif;
-  --grain: none; --k: 1;
-}
+/* base.css: what all seven share. Each widget is a printed thing lying on the desktop; outside its edge there is nothing. */
+@import url(fonts/fonts.css);
+:root { --black: #0B0B0A; --bone: #E9E5DA; --grey: #8C897F; --acid: #DFFF1B; --blue: #2B2BE8; --red: #E3211C;
+  --sans: Archivo, 'Noto Nastaliq Urdu', 'Arial Black', sans-serif; --mono: 'Martian Mono', ui-monospace, monospace; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; background: transparent; overflow: hidden; }
-body { display: grid; place-items: center; font: 400 15px/1.4 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; user-select: none; -webkit-user-select: none; cursor: default; }
+body { display: grid; place-items: center; font: 500 12px/1.35 var(--sans); font-stretch: 125%; color: var(--black); user-select: none; -webkit-user-select: none; cursor: default; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
-button, select, textarea, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button, select, textarea { font: inherit; font-stretch: inherit; color: inherit; }
 button { appearance: none; border: 0; background: none; padding: 0; cursor: default; text-align: inherit; }
 img, canvas, svg { display: block; }
-
-/* the visible object; sizes come from catalog.js */
-.object { position: relative; width: var(--w); height: var(--h); }
-html.loading .object { opacity: 0; }
-.object { transition: opacity .35s ease; }
-
-/* a piece of paper */
-.sheet { background-color: var(--sheet); background-image: var(--grain); background-size: 256px 256px; border-radius: 3px;
-  box-shadow: inset 1px 1px 0 var(--edge), inset -1px -1px 0 var(--under), var(--cast); }
-:root { --cast: 0 .5px 1px rgba(30,18,10,.34), 1px 3px 5px rgba(30,18,10,.13), 5px 12px 24px rgba(30,18,10,.2), 8px 22px 30px rgba(30,18,10,.08);
-  --cast-filter: drop-shadow(0 .5px .6px rgba(30,18,10,.36)) drop-shadow(1px 3px 3px rgba(30,18,10,.13)) drop-shadow(5px 11px 11px rgba(30,18,10,.19)); }
-:root.dark { --cast: 0 .5px 1px rgba(0,0,0,.6), 1px 3px 6px rgba(0,0,0,.3), 5px 12px 26px rgba(0,0,0,.42);
-  --cast-filter: drop-shadow(0 .5px .6px rgba(0,0,0,.6)) drop-shadow(1px 3px 4px rgba(0,0,0,.3)) drop-shadow(5px 11px 12px rgba(0,0,0,.36)); }
-
-:focus { outline: none; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.soft { color: var(--soft); }
 
-html.reduced *, html.reduced *::before, html.reduced *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+.object { position: relative; width: var(--w); height: var(--h); transition: opacity .3s; }
+html.loading .object { opacity: 0; }
+.paper { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(3px 9px 10px rgba(0,0,0,.32)); }
+.worn { -webkit-mask: var(--wear) 0 0 / 512px 512px; mask: var(--wear) 0 0 / 512px 512px; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; box-shadow: 0 0 0 2px var(--bone); }
+
+/* the tab of controls: a strip of label tape stuck over the top edge */
+.tab { position: absolute; z-index: 9; right: 10px; top: -15px; display: flex; background: var(--black); color: var(--bone); border: 1px solid var(--bone); opacity: 0; pointer-events: none; transform: translateY(3px); transition: opacity .14s, transform .14s; }
+.object:hover .tab, .object:focus-within .tab, html.show .tab { opacity: 1; pointer-events: auto; transform: none; }
+html.moving .tab { opacity: 0; }
+.tab button { width: 27px; height: 26px; display: grid; place-items: center; font: 900 12px/1 var(--sans); font-stretch: 125%; }
+.tab button + button { border-left: 1px solid #45433d; }
+.tab button:hover, .tab button[aria-pressed=true] { background: var(--bone); color: var(--black); }
+.tab button:focus-visible { outline: 2px solid var(--acid); outline-offset: -3px; box-shadow: none; }
+.tab svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+html.reduced *, html.reduced *::before, html.reduced *::after { transition-duration: .01ms !important; animation: none !important; }
