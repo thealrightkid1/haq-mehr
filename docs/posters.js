@@ -36,7 +36,7 @@ const LEGAL = {
   gulab: 'All rights reserved, mostly hers. No part of this rose may be reproduced, screenshotted for the group chat or shown to an aunty without written permission. Petals are arranged at 137.5 degrees because the husband read one article about it. Any resemblance to a real proposal is accidental and will be denied in both families.',
   genda: 'Property of a mehndi that has not been scheduled. The management accepts no responsibility for haldi on white clothes, for the cousin with the speaker, or for the choreography. One hundred and ninety petals, counted twice, by a man who could have called instead.',
   motia: 'Sold at traffic signals in strings of twelve. Lasts one evening on a wrist and about a year in a glovebox. The scent could not be included for technical reasons. The husband has raised this with the browser and was told to try again later.',
-  nargis: 'A flower for eyes. Every poet has used it already, so the comparison is considered public domain. The husband tried anyway. Four drafts exist and all of them are bad. Please do not ask to read them.',
+  nargis: 'A flower for eyes. Every poet has used it already, so the comparison is considered public domain. The husband has studied yours closely, for research. The research is ongoing and has no end date.',
   surajmukhi: 'Five hundred and twenty seeds and one rule: turn 137.5 degrees, take a small step out, repeat. No spiral was drawn. They turn up on their own as soon as you stop trying, which the husband is choosing to read as a message.',
 };
 

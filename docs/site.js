@@ -68,7 +68,7 @@ async function boot() {
   if (!await type(pre, id, 21)) return;
   if (wantsCalm) { row.before(el('p', {}, 'Your device asks for less animation. This is mostly animation.')); row.append(button('Play it anyway', () => { setCalm(false); go(); }), button('Keep it calm', () => { setCalm(true); go(); }, 'ghost')); } else row.append(button('Run it', go)); focusOn(row.firstChild); prepare();
 }
-const ASKS = [`Do you take ${HIM || 'this man'} and his subpar experimental poems, including the one that is only a comma?`, 'Will you stay when he calls the moon a typo, and act surprised when the next poem is also about you?', 'He tried to rhyme your name and nothing came close. Do you accept the poem unfinished, with you in it?'];
+const ASKS = [`Do you take ${HIM || 'this man'}, his subpar experimental poems and his phone that is always on 4%?`, 'Will you love him through bad wifi and worse timing, and accept a 3am “you up?” as a love letter?', 'Two years of almost. Do you take him now, with the moon as witness and nothing in his bank account?'];
 async function vow(i) {
   studio(); const rows = el('h1', { className: 'rows' }); rows.setAttribute('aria-label', `Qabool hai, ${i} of 3 said`); for (let k = 0; k < 3; k++) rows.append(el('span', { className: k < i ? 'yes' : '', ariaHidden: 'true' }, 'Qabool hai'));
   const say = async () => { yes.disabled = no.disabled = true; rows.children[i].className = 'yes'; run([i * 2, i * 2 + 2, i * 2 + 4, i * 2 + 5], .09, .09); const id = seq; await sleep(calm ? 500 : 1000); if (id === seq) flower([['gulab', 'genda'], ['motia', 'nargis'], ['surajmukhi']][i], 0, i); };
@@ -81,7 +81,7 @@ const FLOWER = {
   gulab: { name: 'Gulab', ink: .3, h: 1.27, z: .66, tilt: .42, code: [[['const ', K], ['gulab = '], ['petals', S], ['('], ['46', N], [')']], [['gulab.colour = '], ['laal', N]], [['gulab.'], ['each', S], ['((petal, i) =>']], [['  petal.turn(i * '], ['137.5', N], ['))']], [[`give(gulab, ${NAME})`]]] },
   genda: { name: 'Genda', h: 1.22, z: .66, tilt: .5, code: [[['let ', K], ['genda = []']], [['while ', K], ['(genda.length < '], ['190', N], [')']], [['  genda.'], ['push', S], ['('], ['ruffle', S], ['(haldi))']], [['// for the mehndi. date: TBD', C]]] },
   motia: { name: 'Motia', h: 1.22, z: .62, tilt: .5, code: [[['const ', K], ['gajra = '], ['string', S], ['('], ['12', N], [')']], [['gajra.'], ['fill', S], ['(motia.'], ['white', S], [')']], [['try ', K], ['{ gajra.smell() }']], [['catch ', K], ['{ sorry() }']]] },
-  nargis: { name: 'Nargis', h: 1.24, z: .66, tilt: .35, code: [[['const ', K], ['eyes = '], ['nargis', S], ['({ petals: '], ['6', N], [' })']], [['for ', K], ['(const petal of eyes)']], [['  petal.'], ['space', S], ['(TAU / '], ['6', N], [')']], [['// he wrote a poem here. deleted it', C]]] },
+  nargis: { name: 'Nargis', h: 1.24, z: .66, tilt: .35, code: [[['const ', K], ['eyes = '], ['nargis', S], ['({ petals: '], ['6', N], [' })']], [['for ', K], ['(const petal of eyes)']], [['  petal.'], ['space', S], ['(TAU / '], ['6', N], [')']], [['// still looking', C]]] },
   surajmukhi: { name: 'Surajmukhi', h: 1.25, z: .74, tilt: .2, code: [[['for ', K], ['(let i = 0; i < '], ['520', N], ['; i++)']], [['  seed.'], ['at', S], ['(']], [['    angle: i * '], ['137.5', N], [',']], [['    out: '], ['Math.sqrt', S], ['(i))']], [['// that is all of it', C]]] },
 };
 const prints = {}; const printOf = id => prints[id] ||= print(id);
