@@ -78,11 +78,11 @@ async function vow(i) {
 }
 
 const FLOWER = {
-  gulab: { name: 'Gulab', ink: .3, line: 'Forty-six petals, all of them maths. A bouquet would have been Rs 800.', h: 1.27, z: .66, tilt: .42, code: [[['const ', K], ['gulab = '], ['petals', S], ['('], ['46', N], [')']], [['gulab.colour = '], ['laal', N]], [['gulab.'], ['each', S], ['((petal, i) =>']], [['  petal.turn(i * '], ['137.5', N], ['))']], [[`give(gulab, ${NAME})`]]] },
-  genda: { name: 'Genda', line: "She comes from a mehndi that hasn't happened. I counted 190 petals because the loop made me.", h: 1.22, z: .66, tilt: .5, code: [[['let ', K], ['genda = []']], [['while ', K], ['(genda.length < '], ['190', N], [')']], [['  genda.'], ['push', S], ['('], ['ruffle', S], ['(haldi))']], [['// for the mehndi. date: TBD', C]]] },
-  motia: { name: 'Motia', line: "For your wrist, or the car mirror. You can't smell this one. I've complained to the browser.", h: 1.22, z: .62, tilt: .5, code: [[['const ', K], ['gajra = '], ['string', S], ['('], ['12', N], [')']], [['gajra.'], ['fill', S], ['(motia.'], ['white', S], [')']], [['try ', K], ['{ gajra.smell() }']], [['catch ', K], ['{ sorry() }']]] },
-  nargis: { name: 'Nargis', line: 'Poets compare eyes to nargis. Yours look at kerning, so I kept the spacing even.', h: 1.24, z: .66, tilt: .35, code: [[['const ', K], ['eyes = '], ['nargis', S], ['({ petals: '], ['6', N], [' })']], [['for ', K], ['(const petal of eyes)']], [['  petal.'], ['space', S], ['(TAU / '], ['6', N], [')']], [['// checked the kerning. twice', C]]] },
-  surajmukhi: { name: 'Surajmukhi', line: "You like spirals. Every seed turns 137.5 degrees from the last one and the spirals just turn up. I didn't draw them.", h: 1.25, z: .74, tilt: .2, code: [[['for ', K], ['(let i = 0; i < '], ['520', N], ['; i++)']], [['  seed.'], ['at', S], ['(']], [['    angle: i * '], ['137.5', N], [',']], [['    out: '], ['Math.sqrt', S], ['(i))']], [['// that is all of it', C]]] },
+  gulab: { name: 'Gulab', ink: .3, h: 1.27, z: .66, tilt: .42, code: [[['const ', K], ['gulab = '], ['petals', S], ['('], ['46', N], [')']], [['gulab.colour = '], ['laal', N]], [['gulab.'], ['each', S], ['((petal, i) =>']], [['  petal.turn(i * '], ['137.5', N], ['))']], [[`give(gulab, ${NAME})`]]] },
+  genda: { name: 'Genda', h: 1.22, z: .66, tilt: .5, code: [[['let ', K], ['genda = []']], [['while ', K], ['(genda.length < '], ['190', N], [')']], [['  genda.'], ['push', S], ['('], ['ruffle', S], ['(haldi))']], [['// for the mehndi. date: TBD', C]]] },
+  motia: { name: 'Motia', h: 1.22, z: .62, tilt: .5, code: [[['const ', K], ['gajra = '], ['string', S], ['('], ['12', N], [')']], [['gajra.'], ['fill', S], ['(motia.'], ['white', S], [')']], [['try ', K], ['{ gajra.smell() }']], [['catch ', K], ['{ sorry() }']]] },
+  nargis: { name: 'Nargis', h: 1.24, z: .66, tilt: .35, code: [[['const ', K], ['eyes = '], ['nargis', S], ['({ petals: '], ['6', N], [' })']], [['for ', K], ['(const petal of eyes)']], [['  petal.'], ['space', S], ['(TAU / '], ['6', N], [')']], [['// checked the kerning. twice', C]]] },
+  surajmukhi: { name: 'Surajmukhi', h: 1.25, z: .74, tilt: .2, code: [[['for ', K], ['(let i = 0; i < '], ['520', N], ['; i++)']], [['  seed.'], ['at', S], ['(']], [['    angle: i * '], ['137.5', N], [',']], [['    out: '], ['Math.sqrt', S], ['(i))']], [['// that is all of it', C]]] },
 };
 const prints = {}; const printOf = id => prints[id] ||= print(id);
 function frame() { const W = innerWidth, H = innerHeight; if (phone()) { const h = Math.min(H * .53, (W - 40) / .75), w = h * .75; return [(W - w) / 2, H * .035, w, h]; } const h = Math.min(H * .84, W * .5), w = h * .75; return [W * .715 - w / 2, (H - h) / 2, w, h]; }
@@ -90,7 +90,7 @@ const rgb = c => (c.match(/[\d.]+/g) || [233, 229, 218]).slice(0, 3).map(x => x 
 async function flower(list, k, q) {
   const id = list[k], f = FLOWER[id]; studio(); const pre = codeBlock(f.code), box = el('section', { className: 'flower' }, pre), me = await show('flower', box); if (!me) return; let B = null;
   const next = () => { if (list[k + 1]) flower(list, k + 1, q); else if (q < 2) vow(q + 1); else handOver(); };
-  const words = el('div', { className: 'words' }, el('h2', { className: f.name.length > 7 ? 'long' : '' }, f.name), el('p', {}, f.line), el('div', { className: 'row' }, button(id === 'surajmukhi' ? 'One more thing' : 'Next', next)));
+  const words = el('div', { className: 'words' }, el('h2', { className: f.name.length > 7 ? 'long' : '' }, f.name), el('div', { className: 'row' }, button(id === 'surajmukhi' ? 'One more thing' : 'Next', next)));
   if (!G) { pre.remove(); const p = printOf(id); p.className = 'sheet'; box.append(p, words); return focusOn(words.querySelector('button')); }
   const lay = () => { const [x, y, w, h] = frame(), pp = G.perPixel(0), s = h * pp / 1.68, X = G.unproject(x + w / 2, y + h)[0], Y = G.unproject(x, y + h)[1]; G.box = [x / innerWidth, 1 - (y + h) / innerHeight, (x + w) / innerWidth, 1 - y / innerHeight]; const old = B, bed = new Bed(3); plant(bed, { species: id, x: X, y: Y - .1 * s, h: f.h * s, size: f.z * s, seed: 4, lean: 0, yaw: phone() ? .05 : -.12, tilt: f.tilt }); G.lightAim = [X, 0, 0]; G.lightBox = 1.35; B = G.plantBed(bed); if (old) { B.bloom = old.bloom; B.reveal = old.reveal; G.remove(old); } moved = true; return [X, Y + (.1 * s + f.h * s), s]; };
   G.setPrint(printOf(id)); G.ink = 0; const [hx, hy] = lay(); relayout = lay; B.reveal = 0; B.bloom = .1;
@@ -106,11 +106,11 @@ async function flower(list, k, q) {
 // ---------- the bouquet comes in as pixels
 let bunch = null, bunchBed = null, eyeZ = 5.2; const getBunch = () => bunch ||= bouquet();
 async function handOver() {
-  studio(); const box = el('section', { className: 'flower' }), me = await show('bouquet', box); if (!me) return; let pixels = 0;
-  const data = getBunch(), make = () => el('div', { className: 'words' }, el('h2', { className: 'long' }, 'Fine. A bouquet.'), el('p', {}, `${data.heads} flowers, each a golden angle from the last${pixels ? `, built from ${Math.round(pixels / 100) * 100} pixels` : ''}. Delivery was free. You know the tradition.`), el('div', { className: 'row' }, button('Throw it', land)));
+  studio(); const box = el('section', { className: 'flower' }), me = await show('bouquet', box); if (!me) return; 
+  const data = getBunch(), make = () => el('div', { className: 'words' }, el('h2', { className: 'long' }, `For you, ${NAME}.`), el('div', { className: 'row' }, button('Throw it', land)));
   if (!G) { const w = make(); box.append(w); return focusOn(w.querySelector('button')); }
   const B = bunchBed = G.plantBed(data, { mesh: { fine: G.mesh(12, 9) } }); B.reveal = 0; G.pix = 1; const lay = () => { const p = phone(); eyeZ = p ? 5.2 * Math.max(1.32, .8 / G.aspect) : 5.7; G.eye = [0, 0, eyeZ]; G.shift = p ? [0, .3] : [.36, .02]; G.look = { ...DARK, focus: eyeZ, codeC: [.87, 1, .1], bloom: .55 }; moved = true; }; lay(); relayout = lay;
-  const P = G.pixels(null, G.scatter(B, phone() ? 42000 : 70000), { grid: phone() ? .031 : .027, hub: [0, .1, 0] }); pixels = P.n; orbit = calm ? 0 : 1;
+  const P = G.pixels(null, G.scatter(B, phone() ? 42000 : 70000), { grid: phone() ? .031 : .027, hub: [0, .1, 0] }); orbit = calm ? 0 : 1;
   if (!calm) { run([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], .4, .05); if (!await tween(6400, t => { P.t = t ** 1.15; G.shift[0] = phone() ? 0 : .36 * ease(clamp((t - .35) / .6)); })) return; if (!await tween(500, () => 0)) return; run([4, 6, 9, 11], .16, .08); if (!await tween(3400, t => { P.gone = t; B.reveal = ease(clamp((t - .04) / .96)); })) return; }
   B.reveal = 1; G.dropPixels(); moved = true; canTouch = true; const w = make(); box.append(w); if (!calm) w.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 600 }); focusOn(w.querySelector('button')); prepare();
 }
@@ -119,7 +119,7 @@ async function handOver() {
 const BEDS = ['grass', 'wild', 'far', 'crowd', 'edge', 'near', 'tree', 'twigs', 'blossom']; let field = null, fieldKind = ''; const getField = () => { const kind = phone() ? 'tall' : 'wide'; if (!field || fieldKind !== kind) { field = garden(innerWidth / innerHeight, { full: kind === 'tall' ? .85 : 1 }); fieldKind = kind; } return field; };
 async function land() {
   const thrown = G && at === 'bouquet' && !calm; const box = el('section', { className: 'garden' }), me = await show('garden', box); if (!me) return;
-  const say = () => { const go = button('And my haq mehr?', theCard); box.append(el('div', { className: 'say' }, el('h1', {}, `Nikkah mubarak, ${NAME}.`), el('p', {}, 'Official in every way except the legal, social and actual ones.')), el('div', { className: 'foot' }, G ? el('p', {}, "That's us by the river. Touch the flowers, they're still code underneath.") : el('span'), go)); box.className = 'step in garden'; focusOn(go); };
+  const say = () => { const go = button('And my haq mehr?', theCard); box.append(el('div', { className: 'say' }, el('h1', {}, `Nikkah mubarak, ${NAME}.`), el('p', {}, 'Official in every way except the legal, social and actual ones.')), el('div', { className: 'foot' }, G ? el('p', {}, "That's us by the river. Touch the flowers.") : el('span'), go)); box.className = 'step in garden'; focusOn(go); };
   if (!G) { document.body.style.background = '#0a1a3c'; return say(); }
   if (!G.brush) { G.horizon = .5; G.setSky(SKY); } const cast = thrown && bunchBed ? G.scatter(bunchBed, 9000) : null, eye0 = [...G.eye], shift0 = [...G.shift], fov0 = G.fov, look0 = G.look; if (!thrown) clear(); orbit = 0;
   const L = {}, sow = () => { const g = getField(); for (const k of BEDS) { if (L[k]) G.remove(L[k]); const B = L[k] = G.plantBed(g[k], k === 'near' ? { mesh: { fine: G.mesh(13, 10) } } : {}); B.flat = g[k].flat; B.shadow = !['grass', 'far', 'wild'].includes(k); } moved = true; }; sow(); relayout = () => { field = null; sow(); };

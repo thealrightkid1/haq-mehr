@@ -13,7 +13,7 @@ No git needed. Download the main branch into `~/.yaad/src`, then run the install
 Mac:
 ```sh
 mkdir -p ~/.yaad/src
-curl -fL https://github.com/OWNER/haq-mehr/archive/refs/heads/main.tar.gz -o ~/.yaad/src.tar.gz
+curl -fL https://github.com/thealrightkid1/haq-mehr/archive/refs/heads/main.tar.gz -o ~/.yaad/src.tar.gz
 tar -xzf ~/.yaad/src.tar.gz -C ~/.yaad/src --strip-components=1
 cd ~/.yaad/src && sh install/install.sh
 ```
@@ -21,7 +21,7 @@ cd ~/.yaad/src && sh install/install.sh
 Windows (PowerShell):
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.yaad\src" | Out-Null
-curl.exe -fL https://github.com/OWNER/haq-mehr/archive/refs/heads/main.tar.gz -o "$HOME\.yaad\src.tar.gz"
+curl.exe -fL https://github.com/thealrightkid1/haq-mehr/archive/refs/heads/main.tar.gz -o "$HOME\.yaad\src.tar.gz"
 tar -xzf "$HOME\.yaad\src.tar.gz" -C "$HOME\.yaad\src" --strip-components=1
 Set-Location "$HOME\.yaad\src"
 powershell -ExecutionPolicy Bypass -File install\install.ps1
@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File install\install.ps1
 
 `-ExecutionPolicy Bypass` lets that one script run. It is unrelated to Claude's permission bypass.
 
-The installer downloads the app from the latest release and opens it. If it fails, show her the error and offer the manual download: https://github.com/OWNER/haq-mehr/releases/latest (`Yaad-Mac-AppleSilicon.dmg`, `Yaad-Mac-Intel.dmg` or `Yaad-Windows.exe`).
+The installer downloads the app from the latest release and opens it. If it fails, show her the error and offer the manual download: https://github.com/thealrightkid1/haq-mehr/releases/latest (`Yaad-Mac-AppleSilicon.dmg`, `Yaad-Mac-Intel.dmg` or `Yaad-Windows.exe`).
 
 The app is not signed with a paid certificate. Installing this way may avoid the warning. If it appears:
 - Mac: after one attempt to open it, System Settings > Privacy & Security > scroll down > **Open Anyway**, then **Open**.

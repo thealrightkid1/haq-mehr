@@ -1,0 +1,3 @@
+// node _work/worldshots.cjs id,id outdir
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+for(const id of process.argv[2].split(',')){const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>console.log(id,'EXC',e.message));await p.addInitScript(id=>localStorage.setItem('yaad-settings',JSON.stringify({world:id})),id);await p.goto('http://localhost:8791/haq-mehr/home/index.html?n=90');await p.waitForTimeout(id==='garden'?14000:8000);await p.screenshot({path:process.argv[3]+'/'+id+'.png',timeout:40000});await p.close()}await b.close()})()
