@@ -15,7 +15,7 @@ start(async () => {
   // cancelled
   const [m, z] = sheet(W * 2, H * 2), cx = W * .79, cy = H * .19, R = W * .185; z.scale(2, 2); z.strokeStyle = z.fillStyle = BLACK; z.lineWidth = 1.1 * Math.max(1, k); z.textAlign = 'center'; z.textBaseline = 'middle';
   for (const a of [R, R * .64]) { z.beginPath(); z.arc(cx, cy, a, 0, TAU); z.stroke(); }
-  const ring = 'Online nikkah office  Worth Rs 0  '; z.font = `800 ${R * .25}px ${SANS}`; let wide = 0; for (const ch of ring) wide += z.measureText(ch).width; arc(z, ring, cx, cy, R * .81, -2.9, TAU * R * .81 / wide);
+  const ring = 'Online nikkah office  Delivered by hand  '; z.font = `800 ${R * .25}px ${SANS}`; let wide = 0; for (const ch of ring) wide += z.measureText(ch).width; arc(z, ring, cx, cy, R * .81, -2.9, TAU * R * .81 / wide);
   z.save(); z.translate(cx, cy); z.rotate(-.22); z.textAlign = 'center'; z.font = `900 ${R * .5}px ${SANS}`; z.fillText(String(now.getDate()), 0, -R * .1); z.font = `800 ${R * .24}px ${SANS}`; z.fillText(now.toLocaleDateString('en', { month: 'short' }), 0, R * .3); z.restore();
   for (let i = 0; i < 5; i++) { z.beginPath(); for (let t = 0; t <= 40; t++) { const X = cx - R * 1.06 - t / 40 * W * .56, Y = cy - R * .55 + i * R * .28 + Math.sin(t * .42 + i * .1) * R * .09 + t * .12 * k; t ? z.lineTo(X, Y) : z.moveTo(X, Y); } z.stroke(); }
   wear(z, W, H, seed ^ 3, 1.5); g.globalAlpha = .9; g.drawImage(m, 0, 0, W, H); g.globalAlpha = 1;

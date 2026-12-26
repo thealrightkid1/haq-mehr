@@ -12,12 +12,12 @@ const fontsIn = new Promise(ok => document.head.append(h('link', { rel: 'stylesh
 if (window.yaad?.inApp) root.classList.add('inapp', window.yaad.platform === 'darwin' ? 'mac' : 'win');
 
 const LEGAL = [
-  'This memory is given as haq mehr by your husband (online). It has no resale value and neither does he.',
-  'Any likeness to your actual thoughts is the whole point. Complaints go to the husband, who will agree with you.',
-  'Printed on a screen in an edition of one. Do not fold, unless it is a widget, in which case go ahead.',
-  'The husband accepts no liability for opinions stored in this device. He has several of his own.',
-  'Marriage not verified. Memory verified. Please keep both away from clients who say make it pop.',
-  'Terms and conditions were discussed for two years and then skipped at 3am.',
+  'this was given to you as haq mehr by your husband (online). it cannot be exchanged. he has asked.',
+  'everything in here is something you said. if you no longer agree with it you are allowed to throw it out.',
+  'there is only one of these and it has your name on it, which made the packaging quite simple.',
+  'the husband keeps his own opinions in here as well. they are near the back and they do not take up much room.',
+  'if a client asks you to make it pop, close the laptop gently and go for a walk. it will still be here.',
+  'it took two years to get around to this and most of it was done after midnight.',
 ];
 const DEF = { world: 'spiral', palette: 'acid', print: 'clean', grain: .4, text: 1, motion: 'auto', worlds: {} };
 let D = { name: '', settings: {}, memories: [], boards: [], sources: [], stats: {} }, S = { ...DEF }, setup = null, widgets = [], sheet = null, over = null, opener = null, stage;

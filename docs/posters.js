@@ -33,11 +33,11 @@ function row(g, text, y, colour, outline, size) { g.save(); g.textAlign = 'cente
 function marks(g, colour) { g.strokeStyle = colour; g.lineWidth = 2; for (const [x, y] of [[34, 34], [W - 34, 34], [34, H - 34], [W - 34, H - 34]]) { g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x + 15, y); g.moveTo(x, y - 15); g.lineTo(x, y + 15); g.stroke(); } }
 
 const LEGAL = {
-  gulab: 'All rights reserved, mostly hers. No part of this rose may be reproduced, screenshotted for the group chat or shown to an aunty without written permission. Petals are arranged at 137.5 degrees because the husband read one article about it. Any resemblance to a real proposal is accidental and will be denied in both families.',
-  genda: 'Property of a mehndi that has not been scheduled. The management accepts no responsibility for haldi on white clothes, for the cousin with the speaker, or for the choreography. One hundred and ninety petals, counted twice, by a man who could have called instead.',
-  motia: 'Sold at traffic signals in strings of twelve. Lasts one evening on a wrist and about a year in a glovebox. The scent could not be included for technical reasons. The husband has raised this with the browser and was told to try again later.',
-  nargis: 'A flower for eyes. Every poet has used it already, so the comparison is considered public domain. The husband has studied yours closely, for research. The research is ongoing and has no end date.',
-  surajmukhi: 'Five hundred and twenty seeds and one rule: turn 137.5 degrees, take a small step out, repeat. No spiral was drawn. They turn up on their own as soon as you stop trying, which the husband is choosing to read as a message.',
+  gulab: 'this rose may not be sold, returned or shown to an aunty. there are forty six petals in it and i was awake for all of them. the man at the signal has real ones and his are better, i will admit that, but they go brown by thursday and i wanted to be of some use to you on friday.',
+  genda: 'for a mehndi that nobody has booked a hall for. i have been told marigolds are easy. there are one hundred and ninety petals in this one and somewhere after the first hundred i began to suspect that your cousins were already dancing without us.',
+  motia: 'they sell these at the signal in the evening, twelve to a string, and the boy always knows which car has had an argument in it. it does not smell of anything, i am sorry. i held my face quite close to the screen to make sure.',
+  nargis: 'somebody decided a long time ago that this flower looks like an eye and nobody has had the heart to correct him. i have compared it with yours. i would like to compare it again on a day when i am paying attention to the flower.',
+  surajmukhi: 'you like spirals so i went and found out how they are done. every seed turns a little away from the last one, always by the same amount, and after five hundred and twenty of them it looks like somebody meant it. i thought that was a nice thing to know about turning away.',
 };
 
 // L(draw, seed, amount) draws one layer of ink and then wears it down
@@ -91,15 +91,15 @@ export function card(name, back) {
   foil(g, w, h); const L = (draw, seed, amount) => { const [l, q] = sheet(w, h); draw(q); wear(l, seed, amount); g.drawImage(l, 0, 0); };
   if (!back) {
     L(q => { q.strokeStyle = INK.bone; q.globalAlpha = .34; q.lineWidth = 1.6; for (let i = 0; i < 520; i++) { const u = Math.sqrt(i / 520), a = i * GOLDEN; q.beginPath(); q.ellipse(w * .77 + Math.cos(a) * 285 * u, h * .47 + Math.sin(a) * 285 * u, 3 + 11 * u, 2 + 5 * u, a, 0, TAU); q.stroke(); } }, 31, .4);
-    L(q => { q.fillStyle = INK.acid; q.font = `900 250px ${SANS}`; q.fillText('Rs 0', 46, 420); }, 32, .7);
-    text('Bank of Bharosa', 60, 92, `800 34px ${SANS}`, INK.bone); text('Haq mehr', w - 60, 92, `800 34px ${SANS}`, INK.bone, 'right');
-    text('0000 0000 0000 0000', 60, 556, `500 38px ${MONO}`, INK.bone); text('Valid until she finds out', 60, 606, `500 20px ${SANS}`, '#b9b5aa');
-    text(name, 60, 734, `700 32px ${SANS}`, INK.bone); text('Wife of the year, unelected', 60, 764, `500 20px ${SANS}`, '#b9b5aa');
+    L(q => { q.fillStyle = INK.acid; q.font = `900 236px ${SANS}`; q.fillText('Yours', 44, 420); }, 32, .7);
+    text('Online nikkah office', 60, 92, `800 34px ${SANS}`, INK.bone); text('Haq mehr', w - 60, 92, `800 34px ${SANS}`, INK.bone, 'right');
+    text('\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022', 60, 556, `500 38px ${MONO}`, INK.bone); text('valid on wednesdays and whenever you like', 60, 606, `500 20px ${SANS}`, '#b9b5aa');
+    text(name, 60, 734, `700 32px ${SANS}`, INK.bone); text('my wife, according to me', 60, 764, `500 20px ${SANS}`, '#b9b5aa');
     text('Visa', w - 60, 734, `900 56px ${SANS}`, INK.bone, 'right'); text('the card, not the abroad one', w - 60, 764, `500 20px ${SANS}`, '#b9b5aa', 'right');
   } else {
     g.fillStyle = '#030303'; g.fillRect(0, 86, w, 150); g.fillStyle = INK.bone; g.fillRect(60, 300, 760, 104);
     g.direction = 'rtl'; text('آپ کا شوہر', 440, 366, `600 50px ${URDU}`, INK.blue, 'center'); g.direction = 'ltr'; text('CVV: ask him', 860, 366, `800 34px ${SANS}`, INK.acid);
-    small(g, 'This card holds nothing. It may be used once, to sign up for a free week of Claude, and never for lawn, skincare or a second opinion. The number is not printed here because the internet is full of men. If found, please return to the wife. If stolen, congratulations on your zero rupees. The bank is one person and he is asleep.', 60, 480, w - 120, 27, INK.bone);
+    small(g, 'this card is for signing up to one free week of claude and after that it can go and live in a drawer. the number is not printed here because the internet is full of men. if you find it on the road please give it back to her. she will be the one who has not noticed that it is missing. if a pigeon has it, let him keep it, we have an understanding.', 60, 480, w - 120, 27, INK.bone);
   }
   return c;
 }
