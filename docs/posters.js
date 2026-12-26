@@ -17,7 +17,8 @@ function wear(c, seed, amount = 1) {
 }
 function fit(g, text, w, max = 900) { g.font = `900 100px ${SANS}`; const k = Math.min(max, 100 * w / g.measureText(text).width); g.font = `900 ${k}px ${SANS}`; return k; }
 // small justified type, the kind nobody reads until they do
-function small(g, text, x, y, w, size, colour) {
+function small(g, text, x, y, w, size, colour, box) {
+  if (box) { g.save(); g.font = `500 ${size}px ${SANS}`; const lines = Math.ceil(g.measureText(text).width / w * 1.1) + .4; g.fillStyle = box; g.fillRect(x - 12, y - size * 1.25, w + 24, lines * size * 1.36 + 14); g.restore(); }
   g.save(); g.fillStyle = colour; g.font = `500 ${size}px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; let line = [];
   const put = last => { if (!last && line.length > 2) { const total = line.reduce((n, q) => n + g.measureText(q).width, 0), gap = (w - total) / (line.length - 1); let cx = x; for (const q of line) { g.fillText(q, cx, y); cx += g.measureText(q).width + gap; } } else g.fillText(line.join(' '), x, y); y += size * 1.36; line = []; };
   for (const q of text.split(' ')) { if (g.measureText([...line, q].join(' ')).width > w) put(false); line.push(q); } put(true); g.restore(); return y;
@@ -50,7 +51,7 @@ const PRINTS = {
   genda(g, L) {
     g.fillStyle = INK.blue; g.fillRect(0, 0, W, H);
     L(q => { const k = row(q, 'Genda', 250, INK.bone, false); for (let i = 1; i < 6; i++) row(q, 'Genda', 250 + i * k * .86, INK.bone, i % 2, k); }, 9, 1.2);
-    L(q => urdu(q, 'گیندا', H * .74, 560, INK.black), 8, 1.1); small(g, LEGAL.genda, 60, H - 150, 520, 15, INK.bone); marks(g, INK.bone);
+    L(q => urdu(q, 'گیندا', H * .74, 560, INK.black), 8, 1.1); small(g, LEGAL.genda, 60, H - 150, 520, 15, INK.bone, INK.blue); marks(g, INK.bone);
   },
   motia(g, L) {
     g.fillStyle = INK.red; g.fillRect(0, 0, W, H);
@@ -61,7 +62,7 @@ const PRINTS = {
     const paper = '#cfccc3', vx = W * .5, vy = H * .4; g.fillStyle = paper; g.fillRect(0, 0, W, H);
     L(q => { q.strokeStyle = INK.black; q.lineWidth = 2.6; for (let i = -16; i <= 16; i++) for (const y of [H + 60, -60]) { q.beginPath(); q.moveTo(vx, vy); q.lineTo(vx + i * 210, y); q.stroke(); } for (let i = 1; i < 16; i++) for (const s of [-1, 1]) { q.beginPath(); q.moveTo(0, vy + 700 / i * s); q.lineTo(W, vy + 700 / i * s); q.stroke(); } }, 17, 1.4);
     L(q => { q.fillStyle = INK.black; q.fillRect(0, 0, W, 330); row(q, 'Nargis', 262, paper, false); }, 18, 1);
-    L(q => urdu(q, 'نرگس', H * .77, 600, INK.blue), 19, 1.3); small(g, LEGAL.nargis, 60, H - 120, 600, 15, INK.black); marks(g, INK.black);
+    L(q => urdu(q, 'نرگس', H * .77, 600, INK.blue), 19, 1.3); small(g, LEGAL.nargis, 60, H - 120, 600, 15, INK.black, paper); marks(g, INK.black);
   },
   surajmukhi(g, L) {
     const cx = W / 2, cy = H * .43; g.fillStyle = '#080908'; g.fillRect(0, 0, W, H);
@@ -69,7 +70,7 @@ const PRINTS = {
       for (const [n, dir, lw] of [[21, 1, 2.2], [34, -1, 1.1]]) { q.strokeStyle = INK.bone; q.lineWidth = lw; for (let i = 0; i < n; i++) { q.beginPath(); for (let k = 0; k < 90; k++) { const R = 40 + 1050 * (k / 89) ** 1.7, a = i * TAU / n + dir * Math.log(R / 40) * (dir > 0 ? .95 : .62), x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; k ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); } }
       q.fillStyle = INK.acid; for (let i = 0; i < 900; i++) { const d = 30 * Math.sqrt(i), a = i * GOLDEN; q.beginPath(); q.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.2 + d * .0045, 0, TAU); q.fill(); }
     }, 23, .8);
-    L(q => urdu(q, 'سورج مکھی', H * .85, 330, INK.acid, .92), 24, 1); small(g, LEGAL.surajmukhi, 60, 84, 420, 15, INK.bone); marks(g, INK.bone);
+    L(q => urdu(q, 'سورج مکھی', H * .85, 330, INK.acid, .92), 24, 1); small(g, LEGAL.surajmukhi, 60, 84, 420, 15, INK.bone, '#080908'); marks(g, INK.bone);
   },
 };
 export function print(id) { const [c, g] = sheet(); PRINTS[id](g, (draw, seed, amount) => { const [l, q] = sheet(); draw(q); wear(l, seed, amount); g.drawImage(l, 0, 0); }, rng(id)); return c; }

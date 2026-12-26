@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,400..900&family=Martian+Mono:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&display=block"><style>body{margin:0;background:#333;display:flex;flex-wrap:wrap;gap:8px}canvas{height:440px}</style><script type=module>
+import {print,card} from '/haq-mehr/docs/posters.js';
+await Promise.all(['900 40px Archivo','500 20px "Martian Mono"'].map(f=>document.fonts.load(f)));await document.fonts.load('700 40px "Noto Nastaliq Urdu"','گلاب');window.fonts=[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+f.stretch);
+for(const k of ['gulab','genda','motia','nargis','surajmukhi'])document.body.append(print(k));document.body.append(card('Begum'),card('Begum',true));window.ready=true</script>

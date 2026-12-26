@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#0b2a1c}canvas{display:block}</style><canvas id=c></canvas><script type=module>
+import {rng} from '/haq-mehr/docs/flora.js';
+const q=new URLSearchParams(location.search),W=+(q.get('w')||700),H=Math.round(W*.6),c=document.getElementById('c');c.width=W;c.height=H;const gl=c.getContext('webgl2',{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});
+const r=rng(+(q.get('seed')||5)),B=[];const N=64;
+// heaps: [x, height, width]
+const heaps=[[-1.02,.34,.34],[-.62,.62,.36],[-.12,1.02,.42],[.3,.86,.36],[.72,.52,.36],[1.08,.28,.3]];
+heaps.forEach(([x,h,w],i)=>{const n=[7,10,17,14,10,6][i];for(let k=0;k<n;k++){const t=k/(n-1),a=r()*6.28,s=w*(1-.55*t)*.62;B.push(x+Math.cos(a)*s*(1-.2*t),.12+h*t*.92,Math.sin(a)*s*.8+.1*(1-t),w*(.62-.32*t)*r.r(.75,1.15))}});while(B.length<N*4)B.push(0,-9,0,.01);
+const F=`#version 300 es
+precision highp float;uniform vec2 R;uniform vec4 S[${N}];out vec4 o;
+float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+vec3 h3(vec3 p){return vec3(h(p),h(p+31.7),h(p+71.3));}
+float wo(vec3 p){vec3 i=floor(p),f=fract(p);float d=1.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),v=g+h3(i+g)-f;d=min(d,dot(v,v));}return 1.-sqrt(d);}
+float base(vec3 p){float s=0.;for(int i=0;i<${N};i++){float d=(length(p-S[i].xyz)-S[i].w);s+=exp(-d*26.);}return max(-log(s+1e-9)/26.,(.07-p.y)*1.);}
+float den(vec3 p,bool fine){float d=base(p);if(d>.16)return -d;p+=.05*vec3(wo(p*1.7+3.),wo(p*1.7+9.),0.);float n=wo(p*4.6)*.6+wo(p*10.)*.27;if(fine)n+=wo(p*22.)*.13+wo(p*46.)*.06;return (n-.5)*.26-d;}
+void main(){vec2 u=(gl_FragCoord.xy/R-vec2(.5,0.))*vec2(3.1,1.86)-vec2(0.,.17);vec3 ro=vec3(u*.985+vec2(0,.0),2.2),rd=normalize(vec3(u*.03,-1.));vec3 L=normalize(vec3(-.55,.72,.5));float t=0.,T=1.;vec3 C=vec3(0.);float j=h(vec3(gl_FragCoord.xy,1.));t=j*.012;
+ for(int i=0;i<260;i++){vec3 p=ro+rd*t;if(p.z<-1.||T<.012)break;float d=den(p,true);if(d<0.){t+=max(.011,-d*.55);continue;}
+  float a=1.-exp(-smoothstep(0.,.05,d)*60.*.012);float od=0.,st=.018;vec3 q=p;for(int k=0;k<7;k++){q+=L*st;od+=smoothstep(0.,.05,den(q,k<3))*st;st*=1.5;}
+  float li=exp(-od*20.)*.72+exp(-od*4.2)*.34;float up=.5+.5*clamp((p.y-.1)/1.,0.,1.);vec3 sh=mix(vec3(.10,.17,.25),vec3(.34,.44,.60),up);vec3 lit=vec3(1.18,1.13,1.02);float cav=smoothstep(0.,.10,d);
+  vec3 col=sh*(.62+.38*(1.-cav))+lit*li;C+=T*a*col;T*=1.-a;t+=.012;}
+ float A=1.-T;vec3 k=C/max(A,1e-3);k=k*(2.51*k+.03)/(k*(2.43*k+.59)+.14);k=pow(clamp(k*1.03,0.,1.),vec3(1./2.2));o=vec4(k,A*smoothstep(0.02,.2,A));}`;
+const P=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,`#version 300 es
+void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`],[gl.FRAGMENT_SHADER,F]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(P,x)}gl.linkProgram(P);gl.useProgram(P);gl.uniform2f(gl.getUniformLocation(P,'R'),W,H);gl.uniform4fv(gl.getUniformLocation(P,'S'),new Float32Array(B));gl.bindVertexArray(gl.createVertexArray());gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,W,H);
+const px=new Uint8Array(4);for(let y=0;y<H;y+=24){gl.scissor(0,y,W,24);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);await new Promise(r=>setTimeout(r))}
+window.webp=()=>c.toDataURL('image/webp',.86);window.ready=true</script>

@@ -1,37 +1,61 @@
-// scene.js: a field at night with one cloud that forgot to go dark. Sky, lake and hills are a small painting; everything in front of them is planted.
-import { Bed, plant, head, petal, stem, leaf, rng, lerp, clamp, add, norm, GREEN, GOLDEN, TAU, TUBE, BEAD } from './flora.js';
+// scene.js: a field beside a river at night. The sky and water are a painting that keeps being painted; everything in front of them is planted.
+import { Bed, plant, FLOWERS, head, petal, stem, leaf, rng, lerp, clamp, add, norm, cross, GREEN, GOLDEN, TAU, TUBE, BEAD } from './flora.js';
 
 export const DARK = { key: [-.55, .75, .62], keyC: [2.15, 1.98, 1.78], rim: [.75, .35, -.7], rimC: [1.3, 1.15, 1.45], sky: [.2, .19, .25], gnd: [.1, .065, .07], fogC: [.02, .016, .02], fog: 0, expo: .92, focus: 5.2, blur: 0, g0: [.043, .034, .042], g1: [.135, .095, .115], bloom: .3, vig: .6, codeC: [.98, .8, .72], scale: .55 };
-export const NIGHT = { key: [-.3, .78, .66], keyC: [2.5, 2.5, 2.3], rim: [.45, .55, -.75], rimC: [2.6, 2.8, 2.9], sky: [.12, .17, .2], gnd: [.02, .045, .025], fogC: [.008, .026, .016], fog: .13, expo: .9, focus: 5.2, blur: .05, g0: [.043, .034, .042], g1: [.135, .095, .115], bloom: .42, vig: .5, codeC: [.93, 1, .45], scale: .55 };
+export const NIGHT = { key: [-.3, .78, .66], keyC: [2.4, 2.42, 2.5], rim: [.6, .55, -.7], rimC: [3.1, 2.7, 1.7], sky: [.13, .17, .27], gnd: [.02, .035, .04], fogC: [.008, .02, .05], fog: .13, expo: .9, focus: 5.2, blur: .05, g0: [.043, .034, .042], g1: [.135, .095, .115], bloom: .42, vig: .45, codeC: [.93, 1, .45], scale: .55 };
 export function mixLook(a, b, t) { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => lerp(x, b[k][i], t)) : lerp(a[k], b[k], t); return o; }
 
-export const SKY = `#version 300 es
-precision highp float; in vec2 p; out vec4 o; uniform vec2 uRes; uniform float uTime,uAsp,uHor;
-float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
-float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n2(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.1; a*=.5; } return s; }
-float puff(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ float n=1.-abs(n2(p)*2.-1.); s+=a*n*n; p=mat2(1.55,1.1,-1.1,1.55)*p+7.7; a*=.5; } return s; }
-// heaps of cloud: a slow skyline, built from round lobes and eaten at the edge by smaller ones
-float heap(vec2 q,float seed,float hi){ float line=fb(vec2(q.x*1.05+seed,seed*3.)); float top=hi*smoothstep(.4,.7,line)-.02; float b=puff(q*3.1+seed); return top-q.y+(b-.4)*.3*smoothstep(-.02,.14,q.y); }
-vec4 cloud(vec2 q,float seed,float hi,vec3 lit,vec3 mid,vec3 low){ float d=heap(q,seed,hi), a=smoothstep(0.,.011,d)*smoothstep(-.015,.03,q.y); if(a<.001) return vec4(0.);
-  vec2 L=normalize(vec2(-.62,.78)); vec2 Q=q*3.1+seed, S=q*8.5+seed*2.; float big=puff(Q)-puff(Q+L*.16), sml=puff(S)-puff(S+L*.2); float edge=smoothstep(.0,.13,heap(q+L*.07,seed,hi));
-  float light=clamp(.62+big*1.35+sml*.62-edge*.36+smoothstep(0.,hi,q.y)*.18,0.,1.); vec3 c=mix(low,mid,smoothstep(.08,.5,light)); c=mix(c,lit,smoothstep(.44,.8,light)); return vec4(c,a); }
-// one cumulus, stacked out of round heaps; lobe keeps which way the nearest heap faces
-vec2 lobe; float mass(vec2 q){ float W=.4+.19*uAsp; vec2 z=vec2((q.x-.19*uAsp)/W,q.y/(W*.86)); float d=-9.; vec3 c[11]=vec3[11](vec3(-.92,.2,.17),vec3(-.62,.29,.25),vec3(-.24,.37,.34),vec3(.24,.35,.36),vec3(.66,.28,.28),vec3(1.0,.2,.18),vec3(-.36,.56,.2),vec3(-.02,.66,.25),vec3(.3,.63,.2),vec3(.52,.5,.18),vec3(-.64,.45,.13));
-  for(int i=0;i<11;i++){ vec2 v=z-c[i].xy; float e=c[i].z-length(v); if(e>d){ d=e; lobe=v/c[i].z; } } float b=(puff(q*3.7+3.3)-.42)*.2+(puff(q*10.5)-.42)*.075, base=.13+.03*fb(vec2(q.x*3.,1.)); return min(d*W+b,(q.y-base)*1.4+b*.7); }
-void main(){ float H=uHor, y=p.y-H, s=uTime*.0022; vec2 q=vec2((p.x-.5)*uAsp,y); float t=clamp(y/(1.-H),0.,1.);
-  vec3 c=mix(vec3(.075,.2,.115),vec3(.02,.062,.042),smoothstep(0.,.45,t)); c=mix(c,vec3(.006,.014,.011),smoothstep(.35,1.,t)); vec2 cc=vec2(q.x-.2*uAsp,y-.3); float gl=exp(-dot(cc*vec2(.75,1.25),cc*vec2(.75,1.25))*3.2); c+=vec3(.16,.3,.24)*gl*.75;
-  float veil=fb(vec2(q.x*1.6-s*2.,q.y*3.+q.x*.6)); c+=vec3(.05,.1,.08)*smoothstep(.5,.85,veil)*(1.-t);
-  // the cloud, with its light falling out of the bottom
-  vec2 Q=q+vec2(s,0.); float d=mass(Q); vec2 L=normalize(vec2(-.5,.8)); vec2 A=Q*2.7+3.3,B=Q*7.5+6.6,C=Q*19.; float big=puff(A)-puff(A+L*.17),sml=puff(B)-puff(B+L*.2),tin=puff(C)-puff(C+L*.25); float rim=smoothstep(0.,.1,mass(Q+L*.06));
-  d=mass(Q); float face=dot(lobe,L); float light=clamp(.5+face*.34+big*.85+sml*.62+tin*.25-rim*.1+smoothstep(.1,.5,q.y)*.16,0.,1.); vec3 k=mix(vec3(.2,.29,.4),vec3(.62,.71,.86),smoothstep(.05,.5,light)); k=mix(k,vec3(1.,1.,.965),smoothstep(.42,.78,light)); float a=smoothstep(0.,.012,d); c=mix(c,k,a);
-  float fall=fb(vec2(q.x*26.+fb(vec2(q.x*4.,y*3.))*3.,y*1.3+uTime*.02)); float under=smoothstep(.17,.09,y)*smoothstep(-.02,.06,y)*exp(-pow((q.x-.16*uAsp)/(.4+.16*uAsp),4.)); c+=vec3(.62,.72,.78)*under*smoothstep(.38,.8,fall)*.42*(1.-a);
-  // hills and a line of bare trees
-  float h1=.034+.07*fb(vec2(q.x*1.5+5.,1.)); c=mix(c,mix(vec3(.022,.07,.05),vec3(.05,.13,.09),smoothstep(h1,-.02,y)),smoothstep(.0012,-.0012,y-h1)); float h3=.012+.03*fb(vec2(q.x*3.+11.,2.))+.02*pow(n2(vec2(q.x*85.,1.)),3.)+.012*n2(vec2(q.x*230.,4.)); c=mix(c,vec3(.008,.024,.018),smoothstep(.0015,-.0015,y-h3));
-  // black water keeps the light
-  float sh=-.008-.008*fb(vec2(q.x*1.6+2.,4.)); if(y<sh){ float e=sh-y; vec2 w=vec2(q.x+(n2(vec2(q.x*8.,y*240.+uTime*.6))-.5)*.06*(1.+e*9.),e*3.1); float m=mass(w+vec2(s,0.)); vec3 r=vec3(.012,.04,.03)+vec3(.55,.66,.72)*smoothstep(-.03,.08,m)*.85+vec3(.1,.17,.14)*exp(-dot(w-vec2(.2*uAsp,.25),w-vec2(.2*uAsp,.25))*2.5); float g=n2(vec2(q.x*70.,y*520.+uTime)); r+=vec3(.8,.9,.9)*smoothstep(.86,1.,g)*.3*smoothstep(0.,.03,e); c=mix(r,vec3(.008,.024,.018),smoothstep(.014,0.,e)*.8); }
-  float m=-.066+.02*sin(q.x*1.7+.6)+.012*fb(vec2(q.x*7.,3.))+.005*(n2(vec2(q.x*210.,1.))-.5); if(y<m){ float e=(m-y)/(H-.06),z=1./(e+.07); vec2 g=vec2(q.x*z*5.,z*7.); float f=fb(g*1.4); c=mix(vec3(.055,.13,.06),vec3(.008,.026,.012),smoothstep(0.,.7,e)); c*=.55+.95*f; c+=vec3(.1,.16,.12)*gl*smoothstep(.5,0.,e)*.7; vec2 cell=vec2(q.x*z*26.,z*30.),id=floor(cell); float hh=h2(id),r=length(fract(cell)-.5-.3*(vec2(h2(id+3.),h2(id+7.))-.5)); vec3 fl=hh<.3?vec3(.87,1.,.2):hh<.6?vec3(.95,.35,.5):vec3(.93,.94,.9); c=mix(c,fl,step(.8,h2(id+1.7))*smoothstep(.34,.2,r)*smoothstep(.75,.1,e)*.6); }
-  o=vec4(c,1.); }`;
+// the sky is painted, stroke by stroke, the way a man in Arles did it beside the river: every stroke asks the wind which way to lie down.
+const PAINT = `
+float h1(float n){ return fract(sin(n*12.9898)*43758.5453); }
+const int NS=15; const vec4 ST[15]=vec4[15](vec4(-.13,.8,.062,1.),vec4(-.035,.845,.07,-1.),vec4(.05,.79,.058,1.),vec4(.115,.7,.066,-1.),vec4(.09,.585,.055,1.),vec4(.2,.55,.06,-1.),vec4(.235,.68,.066,1.),
+  vec4(-.44,.9,.06,-1.),vec4(-.3,.66,.05,1.),vec4(-.4,.42,.045,-1.),vec4(-.24,.93,.045,1.),vec4(.45,.36,.05,1.),vec4(.02,.36,.04,-1.),vec4(.17,.93,.05,1.),vec4(-.17,.5,.045,-1.));
+vec2 MO(){ return vec2(.32*uAsp,mix(uHor,1.,.66)); } float MR(){ return mix(.066,.092,clamp(uAsp-.6,0.,1.)); }
+vec3 VX(int i){ return i==0?vec3(-.17*uAsp,mix(uHor,1.,.42),.21):i==1?vec3(.12*uAsp,mix(uHor,1.,.24),.14):vec3(-.42*uAsp,mix(uHor,1.,.66),.15); }
+vec4 star(int i){ vec4 s=ST[i]; return vec4(s.x*uAsp,mix(uHor,1.,s.y),s.z*mix(.75,1.05,clamp(uAsp-.6,0.,1.)),s.w); }
+vec2 rot(vec2 v){ return vec2(-v.y,v.x); }
+vec2 flow(vec2 q){ if(q.y<uHor) return q.y<uHor-.17 ? normalize(vec2(1.,.35*sin(q.x*5.))) : normalize(vec2(1.,.05*sin(q.x*22.+q.y*90.)));
+  vec2 v=vec2(1.,.42*sin(q.x*4.2+q.y*5.)+.2*sin(q.x*9.-q.y*7.)); v*=.6;
+  for(int i=0;i<3;i++){ vec3 c=VX(i); vec2 d=q-c.xy; float l=length(d), w=exp(-pow(l/c.z,3.)); v=mix(v,(rot(d)*(i==1?-1.:1.)-d*.32)/max(l,1e-4),w); }
+  for(int i=0;i<NS;i++){ vec4 c=star(i); vec2 d=q-c.xy; float l=length(d), w=exp(-pow(l/(c.z*1.05),4.)); v=mix(v,l<c.z*.24?d/max(l,1e-4):rot(d)*c.w/max(l,1e-4),w); }
+  vec2 d=q-MO(); float l=length(d), w=exp(-pow(l/(MR()*2.5),4.)); v=mix(v,rot(d)/max(l,1e-4),w); return normalize(v+1e-4); }
+// town lights along the far bank; each one lets a long gold ribbon down into the river
+float LX(int i){ float f=float(i); return ((f+.5)/11.-.5+(h1(f+3.)-.5)*.055)*uAsp; }
+float crescent(vec2 q){ vec2 d=(q-MO())/MR(); return min(1.-length(d),length(d-vec2(-.4,.22))-.84); }
+vec3 colour(vec2 q,float a,float b,out float fine){ fine=0.; float H=uHor; vec3 c;
+  if(q.y>H){ float t=(q.y-H)/(1.-H); c=mix(vec3(.2,.43,.55),vec3(.1,.24,.53),smoothstep(0.,.3,t)); c=mix(c,vec3(.035,.085,.27),smoothstep(.25,1.,t)); c=mix(c,a<.16?vec3(.03,.06,.2):a<.3?vec3(.13,.36,.6):a<.4?vec3(.1,.38,.45):a<.46?vec3(.36,.38,.66):c,.62);
+    for(int i=0;i<3;i++){ vec3 v=VX(i); vec2 d=q-v.xy; float l=length(d),w=exp(-pow(l/v.z,3.)), arm=.5+.5*cos((atan(d.y,d.x)*(i==1?-1.:1.)+log(l+.004)*3.1)*2.); vec3 k=mix(vec3(.07,.17,.45),vec3(.66,.8,.86),smoothstep(.45,.95,arm)); k=mix(k,vec3(.93,.9,.62),smoothstep(.93,1.,arm)*step(b,.4)+smoothstep(.2,.03,l/v.z)); c=mix(c,k,w*(.72+.28*b)); }
+    for(int i=0;i<NS;i++){ vec4 s=star(i); float pulse=1.+.09*sin(uTime*.9+float(i)*2.1), l=length(q-s.xy)/(s.z*pulse); if(l<1.25){ vec3 k=l<.2?vec3(1.,.985,.84):l<.43?mix(vec3(1.,.9,.42),vec3(.98,.78,.2),a):l<.7?mix(vec3(.72,.8,.46),vec3(.93,.87,.5),a):mix(vec3(.3,.56,.62),vec3(.5,.7,.68),a); c=mix(c,k,smoothstep(1.2,.72,l)*(l>.7?.75*step(b,.75):1.)); fine=max(fine,smoothstep(1.,.5,l)); } }
+    float l=length(q-MO())/MR(), g=smoothstep(3.1,.9,l), ring=.5+.5*cos(l*8.5-uTime*.35); vec3 k=mix(vec3(.24,.5,.56),vec3(.95,.86,.42),clamp(ring*.6+smoothstep(2.,1.,l)*.55+(a-.5)*.3,0.,1.)); c=mix(c,k,g*.88); if(crescent(q)>0.){ c=mix(vec3(1.,.8,.2),vec3(1.,.95,.62),a); fine=1.; } else if(l<1.08){ c=mix(vec3(.16,.34,.47),vec3(.3,.5,.52),a); fine=1.; }
+    float bank=H+.012+.012*sin(q.x*7.+1.)+.007*sin(q.x*23.); if(q.y<bank){ c=mix(vec3(.02,.05,.13),vec3(.07,.13,.25),a*a); fine=max(fine,.4); }
+    for(int i=0;i<11;i++){ vec2 d=(q-vec2(LX(i),H+.017))/vec2(.0115,.0125); float m=length(d); if(m<1.5){ c=mix(vec3(1.,.93,.6),vec3(.98,.63,.14),smoothstep(.3,1.4,m)); fine=1.; } }
+  } else { float e=(H-q.y)/.17; c=mix(vec3(.13,.32,.5),vec3(.035,.1,.27),clamp(e,0.,1.)); c=mix(c,a<.25?vec3(.03,.07,.21):a<.42?vec3(.12,.4,.5):a<.5?vec3(.32,.36,.62):c,.6);
+    for(int i=0;i<11;i++){ float x=LX(i)+.004*sin(q.y*160.+uTime*1.3+float(i)), w=.008+.02*e, m=abs(q.x-x)/w; float on=smoothstep(1.25,.4,m)*step(.12+.4*e,b)*smoothstep(1.35,.6,e*(.8+.5*h1(float(i)+9.))); c=mix(c,mix(vec3(.99,.6,.13),vec3(1.,.9,.5),a),on); fine=max(fine,on); }
+    float m=abs(q.x-MO().x+.012*sin(q.y*90.+uTime))/(.035+.055*e), on=smoothstep(1.2,.2,m)*step(.2+.25*e,b); c=mix(c,mix(vec3(.98,.82,.35),vec3(.9,.95,.75),a),on*.95); fine=max(fine,on);
+    if(e>.94){ float g=(e-.94); c=mix(vec3(.045,.12,.1),vec3(.1,.21,.13),a); c=mix(c,vec3(.02,.05,.07),clamp(g*.8,0.,1.)*.7); if(b>.93) c=mix(vec3(.86,.75,.24),vec3(.85,.35,.42),a); } }
+  return c; }`;
+export const SKY = {
+  strokes: 17000,
+  under: `#version 300 es
+precision highp float; in vec2 p; out vec4 o; uniform float uHor,uAsp,uTime; ${PAINT}
+void main(){ float f; vec3 c=colour(vec2((p.x-.5)*uAsp,p.y),.5,.6,f); o=vec4(c*mix(.72,.97,f),1.); }`,
+  vert: `#version 300 es
+precision highp float; uniform float uTime,uAsp,uHor,uN; out vec2 vU; flat out vec4 vC; flat out vec2 vR; ${PAINT}
+void main(){ float id=float(gl_InstanceID), f=id/uN; int lay=f<.3?0:f<.72?1:2; float a=h1(id+.5),b=h1(id*1.7+7.),c0=h1(id*2.3+13.),d0=h1(id*3.1+29.);
+  float ox=max(uAsp,.6); vec2 q=vec2((h1(id*.731+3.)-.5)*(uAsp+.1),h1(id*1.137+11.)*1.04-.02); if(lay==1&&d0<.35) q.y=uHor-.18+.2*h1(id*4.1);
+  if(lay==2){ int k=int(floor(a*float(NS+12))); float r=sqrt(b),t=c0*6.283; if(k<NS){ vec4 s=star(k); q=s.xy+vec2(cos(t),sin(t))*r*s.z; } else if(k<NS+4) q=MO()+vec2(cos(t),sin(t))*r*MR()*(k<NS+3?1.05:2.6); else { int j=int(floor(d0*11.)); q=vec2(LX(j)+(c0-.5)*.05,uHor+.026-.17*b*b); if(k>NS+9) q=vec2(MO().x+(c0-.5)*.16,uHor-.16*b); } }
+  // each stroke creeps along the current, dries, and is painted again
+  float life=fract(uTime*.05*(.6+.8*d0)+c0), fade=smoothstep(0.,.16,life)*smoothstep(1.,.84,life); vec2 dr=flow(q); q+=dr*(life-.5)*(q.y<uHor?.012:.03);
+  float fine; vec3 c=colour(q,h1(id*5.3+1.),h1(id*7.7+2.),fine); if(lay==2&&fine<.05) fade=0.; if(crescent(q)>-.03&&lay<2) fade=0.;
+  float len=(lay==0?.062:lay==1?.04:.026)*mix(1.,.5,fine)*(.7+.6*b), wid=(lay==0?.0088:lay==1?.0056:.0042)*mix(1.,.72,fine)*(.75+.5*d0); if(q.y<uHor){ len*=q.y<uHor-.16?.8:.62; wid*=.72; }
+  int v=gl_VertexID; float s=float(v/2)/6., side=float(v%2)*2.-1.; vec2 P=q; float go=(s-.5)*len; vec2 D=flow(P); for(int i=0;i<3;i++){ P+=D*go/3.; D=flow(P); }
+  P+=vec2(-D.y,D.x)*side*wid; vU=vec2(s,side); vC=vec4(c,fade); vR=vec2(a*50.+c0*9.,len/wid); gl_Position=vec4(P.x/uAsp*2.,P.y*2.-1.,0.,1.); if(fade<.01) gl_Position=vec4(3.); }`,
+  frag: `#version 300 es
+precision highp float; in vec2 vU; flat in vec4 vC; flat in vec2 vR; out vec4 o; float h(float n){ return fract(sin(n)*43758.5453); } float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(i),h(i+1.),f); }
+float ht(float v,float u){ return n1(v*5.+vR.x)*.6+n1(v*11.+vR.x*3.+u*.7)*.4; }
+void main(){ float u=vU.x,v=vU.y; float end=.5-abs(u-.5), br=ht(v,u); float a=smoothstep(1.,.8,abs(v)+.25*(1.-smoothstep(0.,.16,end)))*smoothstep(0.,.07+.1*br,end)*smoothstep(.04,.3,br+.5-u*.35); float dh=ht(v+.12,u)-ht(v-.12,u);
+  vec3 c=vC.rgb*(1.+dh*.85+(br-.5)*.24); c+=smoothstep(.22,.5,dh)*.07; a*=vC.a; o=vec4(c*a,a); }`,
+};
 
 const G2 = [[.34, .09, 138], [.5, .135, 128], [.66, .15, 118]], G3 = [[.3, .08, 145], [.46, .12, 136], [.62, .13, 124]];
 const WILD = [[[.95, .03, 100], [.97, .02, 100], [.98, .01, 100]], [[.75, .15, 80], [.84, .16, 88], [.88, .15, 95]], [[.62, .16, 330], [.72, .15, 335], [.82, .1, 340]], [[.55, .12, 280], [.66, .12, 285], [.78, .08, 290]]];
@@ -76,4 +100,24 @@ export function garden(aspect, { full = 1, seed = 11 } = {}) {
   o.tips.filter(() => r() < (tall ? .5 : .55)).slice(0, Math.round(120 * full)).forEach(([p, , u]) => blossom(Bl, r, add(p, [r.n() * .02, r.n() * .02, .02]), r.r(.036, .056), clamp(.2 + u * .75)));
   for (const b of [C, D, E, Tw, Bl]) b.flat = true; T.tips = o.tips.length;
   return { near: A, crowd: B, far: C, wild: D, grass: E, edge: F, tree: T, twigs: Tw, blossom: Bl };
+}
+
+// a hand-tied bouquet: every head sits a golden angle from the last, on a dome, because she would notice if it didn't
+export function bouquet(tall = false) {
+  const bed = new Bed(12), r = rng(41), tie = [0, -.52, .02], C = [0, .25, 0], R = .56, ax = norm([.03, .62, .8]), X = norm(cross([0, 1, 0], ax)), Y = cross(ax, X);
+  const mix = ['gulab', 'nargis', 'gulab', 'motia', 'genda', 'surajmukhi', 'lala', 'gulab', 'genda', 'nargis', 'kanwal', 'motia', 'gulab', 'lala', 'genda', 'gulab', 'nargis', 'motia', 'surajmukhi', 'gulab', 'lala', 'genda', 'nargis'], S = { gulab: .235, genda: .2, nargis: .2, motia: .25, surajmukhi: .24, lala: .205, kanwal: .22 };
+  const on = (t, a) => { const th = Math.acos(1 - t * 1.02), s = Math.sin(th); return add(add(add([0, 0, 0], ax, Math.cos(th)), X, s * Math.cos(a)), Y, s * Math.sin(a)); };
+  mix.forEach((sp, i) => { const t = (i + .35) / mix.length, d = on(t, i * GOLDEN + .5), p = add(C, d, R * r.r(.95, 1.08)), H = p[1] - tie[1]; if (H < .22) return; bed.heads = (bed.heads || 0) + 1; bed.now = [.12 + t * .5, .5 + t * .42];
+    plant(bed, { species: sp, x: tie[0], y: tie[1], z: tie[2], h: H, lean: (p[0] - tie[0]) / H, toward: (p[2] - tie[2]) / H, size: S[sp] * (i ? 1 : 1.25), tilt: Math.asin(clamp(d[1] * .8 + .05, -.3, 1)), yaw: Math.atan2(d[0], d[2]), seed: 90 + i, leaves: 1, heads: 3, sway: .008 }); });
+  // leaves and small white stars in the gaps
+  for (let i = 0; i < 60; i++) { const t = .06 + .94 * i / 60, d = on(t, i * GOLDEN + 1.7), p = add(C, d, R * r.r(.72, .86)); bed.now = [.05, .5]; leaf(bed, p, add(d, [0, .15, 0], 1), [d[0] * .2, .8, .6], r.r(.24, .4), r.r(.07, .11), i % 3 ? GREEN.rose : GREEN.silver, { curve: r.r(.4, 1.1), vein: 8 }); }
+  for (let i = 0; i < 46; i++) { const d = on(.1 + .9 * r(), r() * TAU), p = add(C, d, R * r.r(1.08, 1.24)), f = head(p, Math.asin(clamp(d[1], -1, 1)) + r.n() * .4, Math.atan2(d[0], d[2]) + r.n() * .5, .012, r() * TAU); bed.now = [.55, 1]; stem(bed, add(C, d, R * .7), p, .0035, r.n() * .5 || .1, GREEN.silver, { sway: -.012 });
+    for (let k = 0; k < 6; k++) petal(bed, f, k * TAU / 6, { len: .034, wid: .013, open: 1.15, curve: .2, cup: .6, shape: 'round', col: [[.9, .03, 110], [.97, .01, 100], [.99, .005, 100]], thin: .8, ord: .7 }); bed.put({ mode: BEAD, at: f.up(.003), A: f.A, D: f.u, len: .008, wid: .008, col: [[.78, .16, 88], [.86, .16, 92], [.9, .14, 95]], ord: .9, sway: f.sway, phase: f.phase }); }
+  // cut stems under the tie, then black paper and one loud ribbon
+  bed.now = [0, .3]; for (let i = 0; i < 15; i++) { const a = i * GOLDEN, q = .035 * Math.sqrt(i / 3); stem(bed, [tie[0] - Math.cos(a) * (q * 2.2 + .015), tie[1] - .4 - r() * .07, tie[2] + Math.sin(a) * q * 1.6], [tie[0] + Math.cos(a) * q * .5, tie[1] + .06, tie[2] + Math.sin(a) * q * .5], .013, .12, i % 3 ? GREEN.rose : GREEN.spring, { taper: 0, sway: 0 }); }
+  const paper = [[.6, .012, 95], [.72, .014, 95], [.84, .014, 95]], K = 9; for (let i = 0; i < K; i++) { const a = i * TAU / K + .2, back = Math.sin(a) < -.1; petal(bed, { at: [tie[0], tie[1] - .06, tie[2]], A: norm([0, 1, .1]), dir: z => [Math.cos(z), 0, Math.sin(z)], sway: 0, phase: 0 }, a, { len: back ? 1.0 : .6, wid: .3, open: back ? .5 : .62, curve: back ? -.1 : .18, cup: .9, ruffle: .035, waves: 5, shape: 'spoon', col: paper, vein: 3, gloss: .5, sheen: .9, thin: .1, shade: .5, vary: .015, ord: .1 + .1 * (i % 3), shut: .5, flutter: 0 }); }
+  const ink = [[.86, .2, 118], [.93, .225, 118], [.95, .2, 118]], knot = { at: [tie[0], tie[1] - .02, tie[2] + .11], A: [0, 0, 1], dir: z => [Math.cos(z), Math.sin(z), 0], sway: 0, phase: 0 };
+  for (const [z, len, cu] of [[.35, .3, 2.6], [2.8, .3, 2.6], [.05, .24, 2.9], [3.1, .24, 2.9]]) petal(bed, knot, z, { len, wid: .036, open: 1.1, curve: cu, cup: .3, shape: 'strap', col: ink, gloss: .5, thin: .5, shade: .7, ord: .95, flutter: 0 });
+  for (const z of [-1.3, -1.85]) petal(bed, knot, z, { len: .4, wid: .034, open: 1.45, curve: .25, cup: .3, ruffle: .05, waves: 3, shape: 'strap', col: ink, gloss: .5, thin: .5, shade: .8, ord: .97, flutter: .02 });
+  bed.put({ mode: BEAD, at: knot.at, A: [0, 0, 1], D: [1, 0, 0], len: .035, wid: .04, col: ink, ord: .9 }); return bed;
 }

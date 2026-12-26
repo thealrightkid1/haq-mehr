@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0b0a">
+<title>nikkah.js</title>
+<meta name="description" content="There is a file here with your name on it.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,400..900&family=Martian+Mono:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="flies" aria-hidden="true"></div>
+<main id="stage" tabindex="-1"></main>
+<div id="view">
+  <button id="viewbtn" type="button" aria-expanded="false" aria-controls="menu">View</button>
+  <div id="menu" hidden>
+    <label><input type="checkbox" id="m-sound" checked> Sound</label>
+    <label><input type="checkbox" id="m-motion" checked> Motion</label>
+    <label>Print <select id="m-print"><option value="0">Clean</option><option value="1">Photocopy</option><option value="2">Negative</option><option value="3">Infrared</option></select></label>
+    <button type="button" id="m-skip">Skip to the haq mehr</button>
+    <button type="button" id="m-again">Start over</button>
+  </div>
+</div>
+<noscript><p class="nojs">This whole thing is JavaScript. So was the proposal. Please turn it on.</p></noscript>
+</body>
+</html>
